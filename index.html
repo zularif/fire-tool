@@ -510,7 +510,7 @@ label.f{font-size:12px;}
 .v3-act .empty{font-style:italic;padding:2px 6px}
 .v3-act .tg{display:flex;align-items:center;gap:6px;padding-top:4px;border-top:1px solid var(--line);cursor:pointer}
 #v3-floors [data-fl].alm::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff3b30;margin-left:5px;vertical-align:middle}
-#pumpf,#fmf{width:100%;border:0;display:block;min-height:760px;background:transparent}
+#pumpf,#fmf,#apf{width:100%;border:0;display:block;min-height:760px;background:transparent}
 #vfm[hidden]{display:none!important}
 .v3-leg i{display:inline-block;width:18px;height:6px;border-radius:2px;margin-right:6px;vertical-align:middle}
 
@@ -583,6 +583,7 @@ h1,h2,h3,.hdr b,.txt .t,.pill,.v3-pill,.tab,.sgs-h,.guide-card h2,.about-card h3
         <button class="btn" id="k-v3d" type="button" aria-pressed="false">3D building</button>
         <button class="btn" id="k-vpump" type="button" aria-pressed="false">Fire pump</button>
         <button class="btn" id="k-vfm" type="button" aria-pressed="false">FM200 system</button>
+        <button class="btn" id="k-vap" type="button" aria-pressed="false">Active vs passive</button>
       </span>
       <button class="btn" id="k-guide" type="button" aria-haspopup="dialog" aria-controls="guide-dialog">Quick guide</button>
       <button class="btn" id="k-about" type="button" aria-haspopup="dialog" aria-controls="about-dialog">Project Info</button>
@@ -665,6 +666,7 @@ h1,h2,h3,.hdr b,.txt .t,.pill,.v3-pill,.tab,.sgs-h,.guide-card h2,.about-card h3
   </section>
 
   <section id="vpump" hidden aria-label="Fire pump simulator"><iframe id="pumpf" title="Fire pump simulator" allow="fullscreen"></iframe></section>
+  <section id="vap" hidden aria-label="Active and passive fire protection"><iframe id="apf" title="Active and passive fire protection" allow="fullscreen"></iframe></section>
   <section id="vfm" hidden aria-label="FM200 system in 3D"><iframe id="fmf" title="FM200 clean agent system in 3D" allow="fullscreen"></iframe></section>
 
   <div class="bar">
@@ -1777,10 +1779,10 @@ function f3Init(){
 let mode='2d';
 async function setMode(m){
   mode=m;view3=m==='3d';
-  $('.scroller').hidden=m!=='2d';$('#v3d').hidden=m!=='3d';$('#vpump').hidden=m!=='pump';$('#vfm').hidden=m!=='fm';$('.bar').hidden=m==='pump'||m==='fm';
-  $('#k-v2d').setAttribute('aria-pressed',m==='2d');$('#k-v3d').setAttribute('aria-pressed',m==='3d');$('#k-vpump').setAttribute('aria-pressed',m==='pump');$('#k-vfm').setAttribute('aria-pressed',m==='fm');
-  try{history.replaceState(null,'',m==='3d'?'#3d':m==='pump'?'#pump':m==='fm'?'#fm200':location.pathname+location.search)}catch(e){}
-  pumpLoad();fmShow(m==='fm');
+  $('.scroller').hidden=m!=='2d';$('#v3d').hidden=m!=='3d';$('#vpump').hidden=m!=='pump';$('#vfm').hidden=m!=='fm';$('#vap').hidden=m!=='ap';$('.bar').hidden=m==='pump'||m==='fm'||m==='ap';
+  $('#k-v2d').setAttribute('aria-pressed',m==='2d');$('#k-v3d').setAttribute('aria-pressed',m==='3d');$('#k-vpump').setAttribute('aria-pressed',m==='pump');$('#k-vfm').setAttribute('aria-pressed',m==='fm');$('#k-vap').setAttribute('aria-pressed',m==='ap');
+  try{history.replaceState(null,'',m==='3d'?'#3d':m==='pump'?'#pump':m==='fm'?'#fm200':m==='ap'?'#active-passive':location.pathname+location.search)}catch(e){}
+  pumpLoad();fmShow(m==='fm');if(m==='ap'&&!$('#apf').src)$('#apf').src='activepassive.html';
   if(view3){const f=await f3Init();if(f&&view3){if(LASTC)f3Sync(LASTC);f.setActive(true)}}
   else if(F3)F3.setActive(false);
   if(m!=='2d')window.scrollTo(0,0);
@@ -1977,6 +1979,8 @@ $('#cap-pause').addEventListener('click',e=>{if(!sc)return;sc.paused=!sc.paused;
 $('#cap-sp').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;$('#cap-sp').querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(sc)sc.speed=+b.dataset.s});
 $('#k-vpump').addEventListener('click',()=>setMode('pump'));
 $('#k-vfm').addEventListener('click',()=>setMode('fm'));
+$('#k-vap').addEventListener('click',()=>setMode('ap'));
+window.addEventListener('message',e=>{const f=$('#apf');if(e.source===f.contentWindow&&e.data&&e.data.apH)f.style.height=Math.max(700,e.data.apH+4)+'px'});
 $('#va-hd').addEventListener('click',()=>{const a=$('#v3-act'),o=a.dataset.open==='1'?'0':'1';a.dataset.open=o;$('#va-hd').setAttribute('aria-expanded',o==='1')});
 if(window.matchMedia&&matchMedia('(max-width:560px)').matches){$('#v3-act').dataset.open='0';$('#va-hd').setAttribute('aria-expanded','false')}
 $('#va-lines').addEventListener('change',e=>F3&&F3.showLinkLines(e.target.checked));
@@ -2003,7 +2007,7 @@ $('#v3-nav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');
   const t=$('#v3-'+g);if(t)t.click()});
 
 renderLog();build();load();
-if(location.hash==='#3d')setMode('3d');else if(location.hash==='#pump')setMode('pump');else if(location.hash==='#fm200')setMode('fm');
+if(location.hash==='#3d')setMode('3d');else if(location.hash==='#pump')setMode('pump');else if(location.hash==='#fm200')setMode('fm');else if(location.hash==='#active-passive')setMode('ap');
 </script>
 
 </body>
