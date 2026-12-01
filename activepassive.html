@@ -129,7 +129,22 @@ table.cmp{border-collapse:collapse;width:100%;font-size:14px;background:var(--su
 .quiz .row{display:flex;gap:8px;flex-wrap:wrap}
 .quiz .row .btn{font-weight:700;padding:10px 22px}
 .quiz .btn.A{border-color:var(--act);color:var(--act)}.quiz .btn.P{border-color:var(--pas);color:var(--pas)}
+.stage{height:min(72vh,680px);min-height:420px}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.labels .badge{position:absolute;left:0;top:0;width:21px;height:21px;margin:-10px 0 0 -10px;border-radius:50%;color:#fff;border:2px solid #fff;font:700 11px var(--display);display:grid;place-items:center;pointer-events:auto;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.labels .badge.a{background:var(--act)}.labels .badge.p{background:var(--pas)}
+.labels .badge.sel{outline:3px solid var(--ink);outline-offset:1px;z-index:5}
+.labels .badge[hidden]{display:none}
+.labels .flab{position:absolute;left:0;top:0;font:700 11px var(--display);color:var(--ink);background:color-mix(in srgb,var(--surface) 85%,transparent);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.cams{position:absolute;right:10px;top:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:55%}
+.cams button{border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:4px 9px;font-size:12px;cursor:pointer}
+.cams button[aria-pressed="true"]{border-color:var(--pas);color:var(--pas)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);padding:20px;text-align:center}
+.hint{position:absolute;right:10px;bottom:10px;font-size:11px;color:var(--muted);background:color-mix(in srgb,var(--surface) 85%,transparent);padding:2px 8px;border-radius:4px}
+@media (max-width:640px){.hud{width:112px;font-size:10px;padding:6px 8px}.hud .row:nth-of-type(n+3){display:none}.hint{display:none}.stage{min-height:480px}.cams{max-width:62%}.labels .flab{display:none}}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div class="wrap">
@@ -164,7 +179,9 @@ table.cmp{border-collapse:collapse;width:100%;font-size:14px;background:var(--su
 
   <div class="main">
     <div class="stage" id="stage">
-      <svg id="svg" viewBox="0 0 900 540" role="img" aria-label="Cutaway of a three storey building showing fire protection components"></svg>
+      <div class="load" id="load">Loading 3D building…</div><div class="labels" id="labels"></div>
+      <div class="cams" id="cams" role="group" aria-label="Camera"><button type="button" data-cam="overview" aria-pressed="true">Overview</button><button type="button" data-cam="front">Front</button><button type="button" data-cam="f3">3F</button><button type="button" data-cam="f2">2F</button><button type="button" data-cam="f1">1F</button><button type="button" data-cam="pump">Pump house</button></div>
+      <div class="hint">Drag to rotate · scroll to zoom · click a letter</div>
       <div class="hud" aria-live="polite">
         <div class="st" id="h-st">Ready</div>
         <div class="row"><span>Time</span><b id="h-t">0 s</b></div>
@@ -200,7 +217,9 @@ table.cmp{border-collapse:collapse;width:100%;font-size:14px;background:var(--su
       <div class="lbl" style="font:12px var(--body)" id="q-sc"></div></div></div>
 </div>
 
-<script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let EMB=false; try{EMB=window.parent!==window&&!!window.parent.document}catch(e){}
@@ -208,7 +227,6 @@ if(EMB){document.body.classList.add('emb');
   try{const th=window.parent.document.documentElement.getAttribute('data-theme');if(th)document.documentElement.setAttribute('data-theme',th)}catch(e){}
   const postH=()=>{try{window.parent.postMessage({apH:Math.ceil(document.body.getBoundingClientRect().height)},'*')}catch(e){}};
   new ResizeObserver(postH).observe(document.body);postH();}
-
 /* ---------------- components ---------------- */
 const ITEMS=[
  // active
@@ -238,143 +256,259 @@ const ITEMS=[
  {id:'pM',l:'M',k:'p',x:690,y:300,n:'Fire-resistant glazed door',d:'Door with a fire-rated glass panel so you can see what is behind it.',h:'Rated glass and frame within a closing door.',f:'Same as a failed fire door.',pw:'None'}
 ];
 const byId=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const ANCH={aA:[-5.5,2.0,1.5],aB:[0.5,9.5,0.5],aC:[-3.3,1.7,1.4],aD:[-3.2,6.3,-2],aE:[1.5,5.1,-3.2],aF:[3.5,3.0,-3.2],aG:[5,2.4,-2.2],aH:[3.5,6.4,1.8],aI:[4.8,8.9,-2.8],aJ:[10.5,3.0,2.5],
+ pA:[1.5,5.6,1.5],pB:[-1,2.8,1.5],pC:[-2,9.0,1.5],pD:[0,6.3,-1.4],pE:[5.0,3.7,2.5],pF:[3.5,6.1,-1.4],pG:[5.8,2.9,-1.2],pH:[2.5,6.2,1.5],pI:[1.5,11.6,0],pJ:[-0.5,2.7,2.0],pK:[-3.5,5.5,0],pL:[-3.5,2.4,0],pM:[5.9,5.2,1.0]};
+const PRE=['3F  FM200 server room','2F  Wet sprinkler office','1F  Pre-action cleanroom'];
 
-/* ---------------- building drawing ---------------- */
-const FY=[90,220,350], FH=130, X0=120, X1=720;
-const FLOORS=['3F  FM200 server room','2F  Wet sprinkler office','1F  Pre-action cleanroom'];
-function mk(){
- let s='';
- const R=(x,y,w,h,c,extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" ${extra}/>`;
- // ground and sky
- s+=R(0,480,900,60,'color-mix(in srgb,var(--ok) 35%,var(--sky))');
- s+=R(0,486,900,54,'color-mix(in srgb,var(--wall) 55%,var(--sky))');
- // building shell
- s+=R(X0,FY[0],X1-X0,FH*3,'var(--room)','stroke="var(--wall)" stroke-width="3"');
- // stair core
- s+=R(X0,FY[0],100,FH*3,'color-mix(in srgb,var(--room) 80%,var(--wall))');
- for(let f=0;f<3;f++){const y=FY[f];
-  for(let i=0;i<5;i++){const sy=y+FH-6-i*22;s+=`<path d="M${X0+8+(f%2?60:0)} ${sy} h28 v-8 h-28" fill="none" stroke="var(--wall)" stroke-width="3" transform="${f%2?'translate(0,0)':''}"/>`;}
-  s+=`<text class="floorname" x="232" y="${y+44}">${FLOORS[f]}</text>`;
- }
- // slabs
- for(let f=0;f<=3;f++)s+=R(X0-8,FY[0]+FH*f-4,X1-X0+16,8,'var(--slab)');
- // roof lantern
- s+=`<path d="M${X0-10} ${FY[0]-4} h${X1-X0+20} v-6 h-${X1-X0+20}z" fill="var(--slab)"/>`;
- // smoke overlays, per floor (drawn later over furniture)
- // furniture / contents
- // 3F servers
- for(let i=0;i<6;i++)s+=R(330+i*40,FY[0]+78,28,52,'color-mix(in srgb,var(--ink) 65%,var(--room))','rx="2"')+R(334+i*40,FY[0]+86,20,3,'var(--ok)')+R(334+i*40,FY[0]+94,20,3,'var(--ok)');
- // 2F desks
- for(let i=0;i<5;i++){const x=260+i*80;s+=R(x,FY[1]+98,60,6,'var(--wall)')+R(x+6,FY[1]+78,26,18,'color-mix(in srgb,var(--ink) 55%,var(--room))','rx="2"')+R(x+16,FY[1]+104,4,24,'var(--wall)');}
- // 1F cleanroom racks
- for(let i=0;i<4;i++)s+=R(370+i*50,FY[2]+80,34,50,'color-mix(in srgb,var(--glass) 40%,var(--room))','stroke="var(--wall)"');
- // exit door 1F
- s+=R(262,FY[2]+70,60,60,'color-mix(in srgb,var(--wall) 60%,var(--room))','stroke="var(--wall)" stroke-width="2"');
- // ---- passive layer ----
- let p='';
- const O='var(--pas)';
- // A columns coated
- p+=`<g class="it" data-id="pA">${R(464,FY[0],12,FH*3,'var(--wall)')}${R(461,FY[0],18,FH*3,'none',`stroke="${O}" stroke-width="3" stroke-dasharray="6 3"`)}</g>`;
- // B beams
- p+=`<g class="it" data-id="pB">${R(220,FY[2]-14,500,10,'color-mix(in srgb,var(--pas) 35%,var(--slab))',`stroke="${O}" stroke-width="2"`)}</g>`;
- // C boards
- p+=`<g class="it" data-id="pC">${R(372,FY[0],16,FH-4,'color-mix(in srgb,var(--pas) 25%,var(--room))',`stroke="${O}" stroke-width="2"`)}</g>`;
- // D duct + F damper
- p+=`<g class="it" data-id="pD">${R(250,FY[1]+22,320,16,'color-mix(in srgb,var(--pas) 30%,var(--slab))',`stroke="${O}" stroke-width="2"`)}</g>`;
- p+=`<g class="it" data-id="pF">${R(540,FY[1]+20,10,20,O)}</g>`;
- // E firestop
- p+=`<g class="it" data-id="pE">${R(605,FY[1]-30,8,30,'var(--wall)')}<ellipse cx="609" cy="${FY[1]}" rx="14" ry="6" fill="none" stroke="${O}" stroke-width="4"/></g>`;
- // G shutter 1F
- p+=`<g class="it" data-id="pG">${R(700,FY[2]+70,20,60,'color-mix(in srgb,var(--pas) 25%,var(--room))',`stroke="${O}" stroke-width="2"`)}${[0,1,2,3,4,5].map(i=>`<line x1="700" x2="720" y1="${FY[2]+76+i*10}" y2="${FY[2]+76+i*10}" stroke="${O}"/>`).join('')}</g>`;
- // H partition
- p+=`<g class="it" data-id="pH">${R(514,FY[1]+4,12,FH-8,'color-mix(in srgb,var(--pas) 30%,var(--wall))',`stroke="${O}" stroke-width="2"`)}</g>`;
- // I roof glazing
- p+=`<g class="it" data-id="pI"><path d="M400 ${FY[0]-10} l20 -24 h80 l20 24z" fill="var(--glass)" stroke="${O}" stroke-width="3"/></g>`;
- // J glass wall 1F
- p+=`<g class="it" data-id="pJ">${R(340,FY[2]+8,220,FH-16,'color-mix(in srgb,var(--glass) 45%,transparent)',`stroke="${O}" stroke-width="3"`)}<line x1="415" x2="415" y1="${FY[2]+8}" y2="${FY[2]+FH-8}" stroke="${O}"/><line x1="490" x2="490" y1="${FY[2]+8}" y2="${FY[2]+FH-8}" stroke="${O}"/></g>`;
- // K hardware, L door, M glazed door
- p+=`<g class="it" data-id="pK">${R(206,FY[1]+50,14,56,'color-mix(in srgb,var(--pas) 35%,var(--room))',`stroke="${O}" stroke-width="2"`)}<circle cx="212" cy="${FY[1]+78}" r="3" fill="${O}"/></g>`;
- p+=`<g class="it" data-id="pL">${R(206,FY[2]+66,14,60,'color-mix(in srgb,var(--pas) 35%,var(--room))',`stroke="${O}" stroke-width="2"`)}<circle cx="212" cy="${FY[2]+98}" r="3" fill="${O}"/>${R(206,FY[0]+66,14,60,'color-mix(in srgb,var(--pas) 35%,var(--room))',`stroke="${O}" stroke-width="2"`)}</g>`;
- p+=`<g class="it" data-id="pM">${R(690,FY[1]+50,14,56,'color-mix(in srgb,var(--pas) 35%,var(--room))',`stroke="${O}" stroke-width="2"`)}${R(693,FY[1]+58,8,18,'var(--glass)')}</g>`;
- // ---- active layer ----
- let a='';
- const A='var(--act)';
- // pipes + heads
- for(let f=1;f<3;f++){const y=FY[f]+12;a+=`<g class="it" data-id="${f==1?'aH':'aG'}"><line x1="230" x2="700" y1="${y}" y2="${y}" stroke="${A}" stroke-width="5"/>`;
-  [290,380,470,560,650].forEach(x=>a+=`<line x1="${x}" x2="${x}" y1="${y}" y2="${y+8}" stroke="${A}" stroke-width="3"/><circle cx="${x}" cy="${y+10}" r="4" fill="${A}"/>`);a+='</g>';}
- a+=`<g class="it" data-id="aG"><rect x="580" y="${FY[2]+60}" width="30" height="58" fill="${A}" rx="3"/><circle cx="595" cy="${FY[2]+78}" r="8" fill="#fff"/><text x="620" y="${FY[2]+105}" class="lbl">PRE-ACTION</text></g>`;
- // detectors
- for(let f=0;f<3;f++)[270,420,560].forEach(x=>a+=`<g class="it" data-id="aB"><circle class="det" data-f="${f}" cx="${x}" cy="${FY[f]+6}" r="6" fill="#fff" stroke="var(--ink)" stroke-width="2"/></g>`);
- // FM200
- a+=`<g class="it" data-id="aI">${[0,1,2].map(i=>`<rect x="${640+i*22}" y="${FY[0]+64}" width="16" height="62" rx="6" fill="${A}"/><rect x="${644+i*22}" y="${FY[0]+56}" width="8" height="10" fill="var(--ink)"/>`).join('')}<line x1="640" x2="700" y1="${FY[0]+52}" y2="${FY[0]+52}" stroke="${A}" stroke-width="4"/><line x1="660" x2="660" y1="${FY[0]+52}" y2="${FY[0]+14}" stroke="${A}" stroke-width="4"/><line x1="660" x2="360" y1="${FY[0]+14}" y2="${FY[0]+14}" stroke="${A}" stroke-width="4"/>${[400,520].map(x=>`<circle cx="${x}" cy="${FY[0]+16}" r="5" fill="${A}"/>`).join('')}<text x="636" y="${FY[0]+42}" class="lbl">FM200</text></g>`;
- // FACP + MCP + sounder + hose reel + exit sign
- a+=`<g class="it" data-id="aA"><rect x="134" y="${FY[2]+36}" width="32" height="42" rx="3" fill="var(--ink)"/><rect x="138" y="${FY[2]+42}" width="24" height="12" fill="var(--ok)"/></g>`;
- a+=`<g class="it" data-id="aC"><rect x="184" y="${FY[2]+56}" width="16" height="16" fill="${A}" stroke="#fff"/></g>`;
- a+=`<g class="it" data-id="aD"><circle class="horn" cx="245" cy="${FY[1]+48}" r="10" fill="${A}" stroke="#fff" stroke-width="2"/></g><g class="it" data-id="aD"><circle class="horn" cx="245" cy="${FY[2]+30}" r="10" fill="${A}" stroke="#fff" stroke-width="2"/></g>`;
- a+=`<g class="it" data-id="aE"><circle cx="290" cy="${FY[1]+90}" r="16" fill="${A}" stroke="#fff" stroke-width="2"/><circle cx="290" cy="${FY[1]+90}" r="7" fill="none" stroke="#fff" stroke-width="3"/></g>`;
- a+=`<g class="it" data-id="aF"><rect x="268" y="${FY[2]+46}" width="48" height="16" fill="var(--ok)" rx="2"/><text x="292" y="${FY[2]+58}" fill="#fff" font-size="11" font-weight="700" text-anchor="middle" style="font-family:var(--display)">EXIT</text></g>`;
- // pump house
- a+=`<g class="it" data-id="aJ"><rect x="732" y="400" width="150" height="80" fill="color-mix(in srgb,var(--slab) 80%,var(--room))" stroke="var(--wall)" stroke-width="2"/><path d="M728 400 h158 l-10 -14 h-138z" fill="var(--wall)"/><rect x="745" y="436" width="34" height="26" rx="3" fill="${A}"/><circle cx="762" cy="449" r="6" fill="#fff"/><rect x="800" y="436" width="34" height="26" rx="3" fill="${A}"/><circle cx="817" cy="449" r="6" fill="#fff"/><rect x="848" y="440" width="26" height="22" rx="3" fill="var(--ink)"/>
-   <rect x="752" y="270" width="110" height="130" rx="6" fill="color-mix(in srgb,var(--wall) 55%,var(--sky))" stroke="var(--wall)" stroke-width="2"/><rect x="755" y="330" width="104" height="67" fill="#2a8fd6" opacity=".55"/><text x="807" y="296" class="lbl" text-anchor="middle">FIRE WATER TANK</text>
-   <line x1="732" x2="${X1}" y1="440" y2="440" stroke="${A}" stroke-width="5"/><line x1="${X1}" x2="${X1}" y1="440" y2="${FY[1]+12}" stroke="${A}" stroke-width="5"/></g>`;
- // dynamic: smoke, fire, spray, gas
- let d='';
- for(let f=0;f<3;f++){const y=FY[f];
-  d+=`<rect id="gas${f}" x="222" y="${y+2}" width="496" height="${FH-6}" fill="#7fd0ff" opacity="0"/>`;
-  d+=`<rect id="sm${f}" x="${f==9?0:X0+2}" y="${y+2}" width="${X1-X0-4}" height="${FH-6}" fill="#2b2f33" opacity="0" pointer-events="none"/>`;
-  d+=`<g id="fl${f}"></g>`;
-  d+=`<g class="spray" id="sp${f}" opacity="0">${[290,380,470,560,650].map(x=>`<line x1="${x-14}" y1="${y+26}" x2="${x-28}" y2="${y+110}"/><line x1="${x}" y1="${y+26}" x2="${x}" y2="${y+112}"/><line x1="${x+14}" y1="${y+26}" x2="${x+28}" y2="${y+110}"/>`).join('')}</g>`;
-  d+=`<rect class="hit" data-f="${f}" x="${X0}" y="${y}" width="${X1-X0}" height="${FH}" fill="transparent" style="cursor:crosshair"/>`;
- }
- // badges
- const badge=k=>ITEMS.filter(i=>i.k===k).map(i=>`<g class="badge ${i.k}" data-id="${i.id}" tabindex="0" role="button" aria-label="${i.l}: ${i.n}"><circle cx="${i.x}" cy="${i.y}" r="12"/><text x="${i.x}" y="${i.y+4.5}">${i.l}</text></g>`).join('');
- return s+`<g class="layer pas">${p}</g><g class="layer act">${a}</g>${d}<g class="layer pas">${badge('p')}</g><g class="layer act">${badge('a')}</g>`;
+/* ---------------- 3D scene ---------------- */
+const stage=$('#stage');
+const CEIL=3.15, FYB=[6.8,3.4,0];
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){$('#load').textContent='The 3D view could not start. It needs WebGL.';throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);$('#load').remove();
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(42,1,.1,200);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.495;controls.minDistance=2.5;controls.maxDistance=45;
+const setBg=()=>{const c=getComputedStyle(document.documentElement).getPropertyValue('--sky').trim()||'#dbe7ef';scene.background=new THREE.Color(c);scene.fog=new THREE.Fog(scene.background,40,90)};
+setBg();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',setBg);
+scene.add(new THREE.HemisphereLight(0xffffff,0x7a828a,1.5));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(10,20,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:1,far:60});sun.shadow.bias=-.0004;scene.add(sun);
+
+const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:.05,...o});
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function add(par,geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m}
+const box=(par,w,h,d,mat,x,y,z)=>add(par,new THREE.BoxGeometry(w,h,d),mat,x,y,z);
+const cyl=(par,r,h,mat,x,y,z,seg=20)=>add(par,new THREE.CylinderGeometry(r,r,h,seg),mat,x,y,z);
+function rod(par,a,b,r,mat){const d=b.clone().sub(a),len=d.length();const m=add(par,new THREE.CylinderGeometry(r,r,len,12),mat);m.position.copy(a.clone().lerp(b,.5));m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return m}
+const RED=0xd01818,BLUE=0x1e5fc4;
+
+/* base building */
+const base=new THREE.Group();scene.add(base);
+const ground=add(base,new THREE.PlaneGeometry(140,140),std(0x9db39a,{roughness:1}),0,-.01,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false;
+box(base,26,.06,16,std(0xb4b9bd,{roughness:.9}),4,0,0);
+const slabMat=std(0xa7b0b7,{roughness:.8}),wallMat=std(0xe3e6e8,{roughness:.9}),coreMat=std(0xcfd4d8,{roughness:.9});
+const slabs=[];
+for(let f=0;f<3;f++){const yb=FYB[f];
+ slabs[f]=box(base,12.4,.25,7.4,slabMat,0,yb+CEIL+.125,0);              // slab above floor f
 }
-$('#svg').innerHTML=mk();
-const flameSvg=(x,y,sc)=>`<g class="flame" style="--s:${sc}"><path d="M${x} ${y} c-18 -10 -14 -34 0 -54 c14 20 18 44 0 54z" fill="#ff7a1a"/><path d="M${x} ${y} c-9 -6 -7 -20 0 -32 c7 12 9 26 0 32z" fill="#ffd23a"/></g>`;
+box(base,12.4,.25,7.4,slabMat,0,-.125,0);
+const hTot=FYB[0]+CEIL+.25;
+box(base,12.2,hTot,.2,wallMat,0,hTot/2,-3.6);                              // back wall
+box(base,.2,hTot,7.2,wallMat,-6.1,hTot/2,0);                               // left wall
+const rwall=box(base,.1,hTot,7.2,std(0xbfd9e8,{transparent:true,opacity:.22,roughness:.2}),6.05,hTot/2,0);rwall.castShadow=false;
+// stair core partitions with door gaps (z -0.6..0.6)
+for(let f=0;f<3;f++){const yb=FYB[f];
+ box(base,.2,CEIL,3.0,coreMat,-3.5,yb+CEIL/2,-2.1);box(base,.2,CEIL,3.0,coreMat,-3.5,yb+CEIL/2,2.1);box(base,.2,CEIL-2.1,1.2,coreMat,-3.5,yb+2.1+(CEIL-2.1)/2,0);
+ // stair flight
+ const sm=std(0x9aa3aa);for(let i=0;i<11;i++){const dir=f%2?1:-1;box(base,1.7,.12,.38,sm,-4.8+(f%2?.4:-.4),yb+.3+i*.27,dir*(-2.4+i*.4))}
+}
+// structural columns (grid) and their heat material
+const colMat=[0,1,2].map(()=>std(0x5f6870,{metalness:.5,roughness:.4,emissive:0x000000}));
+for(let f=0;f<3;f++)[[1.5,1.5],[4.5,1.5]].forEach(([x,z])=>box(base,.3,CEIL,.3,colMat[f],x,FYB[f]+CEIL/2,z));
+// contents
+const dk=std(0x2b3036,{roughness:.5});
+for(let i=0;i<6;i++){const x=-2.2+i*1.15;box(base,.9,2.1,.9,dk,x,FYB[0]+1.05,-2.7);box(base,.5,.05,.02,std(0x2bd05a,{emissive:0x2bd05a,emissiveIntensity:.8}),x,FYB[0]+1.5,-2.24)}
+for(let i=0;i<4;i++){const x=-2.2+i*1.5;box(base,1.2,.06,.7,std(0x8a6a48),x,FYB[1]+.75,-1.6);box(base,.06,.75,.06,dk,x-.5,FYB[1]+.37,-1.4);box(base,.06,.75,.06,dk,x+.5,FYB[1]+.37,-1.4);box(base,.5,.35,.05,dk,x,FYB[1]+1.05,-1.8);box(base,.5,.3,.4,std(0xe2e5e7),x,FYB[1]+.26,-1.2)}
+for(let i=0;i<3;i++)box(base,1.0,1.9,.9,std(0xb9d6e6),-1+i*1.7+ -.3,FYB[2]+.95,-2.7);
+box(base,1.1,2.1,.1,std(0x3a4047),3.5,1.05,-3.48);                          // exit door (1F back wall)
+// right wall piece below 2F glazed door etc handled by items
+// pump house shell + tank (base, visible always)
+const ph=new THREE.Group();base.add(ph);
+box(ph,4.2,.12,4,std(0x9aa0a5),10.5,.06,2.5);
+[[10.5,1.25,.5],[8.4,1.25,2.5],[12.6,1.25,2.5]].forEach(([x,y,z],i)=>box(ph,i?.1:4.2,2.5,i?4:.1,std(0xaab1b6,{transparent:true,opacity:.45}),x,y,z));
+const tank=cyl(base,1.5,3.8,std(0xc9d0d5,{metalness:.5,roughness:.35}),10.5,1.9,-2);
 
-/* ---------------- selection + layers ---------------- */
-let mode='both', sel='aA';
+const edgeMat=new THREE.LineBasicMaterial({color:0x4a535b,transparent:true,opacity:.55});
+base.children.slice().forEach(m=>{if(m.isMesh&&m.geometry.type==='BoxGeometry'){const p=m.geometry.parameters;if(Math.max(p.width,p.height,p.depth)>3&&m.material.opacity>.9){const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),edgeMat);m.add(e)}}});
+// parapet on the roof
+{const y=FYB[0]+CEIL+.25;box(base,12.4,.35,.15,slabMat,0,y+.17,3.6);box(base,12.4,.35,.15,slabMat,0,y+.17,-3.6);box(base,.15,.35,7.2,slabMat,-6.2,y+.17,0);box(base,.15,.35,7.2,slabMat,6.2,y+.17,0)}
+function mkTex(stops){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);stops.forEach(([o,col])=>g.addColorStop(o,col));x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
+const texGlow=mkTex([[0,'rgba(255,255,255,1)'],[.35,'rgba(255,255,255,.55)'],[1,'rgba(255,255,255,0)']]);
+const texSmoke=mkTex([[0,'rgba(60,64,68,.95)'],[.6,'rgba(60,64,68,.45)'],[1,'rgba(60,64,68,0)']]);
+/* ---------------- active layer ---------------- */
+const act=new THREE.Group(),pas=new THREE.Group();scene.add(act,pas);
+const G={};const grp=id=>G[id]||(G[id]=new THREE.Group());
+const red=()=>std(RED,{roughness:.35,metalness:.2});
+const horns=[],dets=[];
+ITEMS.forEach(i=>{const g=grp(i.id);(i.k==='a'?act:pas).add(g)});
+{ // A FACP
+ const g=grp('aA');box(g,.12,.9,.7,std(0x23282d),-5.95,1.5,1.5);box(g,.04,.3,.45,std(0x2bd05a,{emissive:0x2bd05a,emissiveIntensity:.7}),-5.87,1.7,1.5);
+ for(let i=0;i<8;i++)box(g,.04,.05,.05,std(0xd8dde0),-5.87,1.35,1.3+i*.06);
+}
+{ // B detectors
+ const g=grp('aB');for(let f=0;f<3;f++)[[-1.5,1.2],[1.5,-1.5],[4.5,0]].forEach(([x,z])=>{const m=std(0xffffff,{emissive:0x000000});dets.push(m);const d=cyl(g,.14,.06,m,x,FYB[f]+CEIL-.03,z);})
+}
+{ // C MCP
+ const g=grp('aC');box(g,.08,.16,.16,std(RED),-3.37,1.3,1.4);box(g,.02,.1,.1,std(0xffffff),-3.32,1.3,1.4);
+}
+{ // D horns
+ const g=grp('aD');[1,2].forEach(f=>{const m=std(RED,{emissive:0xff0000,emissiveIntensity:0});horns.push(m);cyl(g,.14,.1,m,-3.38,FYB[f]+2.5,-2).rotation.z=Math.PI/2;});
+}
+{ // E hose reel
+ const g=grp('aE');box(g,1.0,1.0,.3,std(RED),1.5,FYB[1]+1.2,-3.4);const r=add(g,new THREE.TorusGeometry(.32,.09,12,28),std(0xe8e8e8),1.5,FYB[1]+1.2,-3.2);
+}
+{ // F exit sign
+ const g=grp('aF');box(g,.7,.22,.08,std(0x1faa4a,{emissive:0x1faa4a,emissiveIntensity:.9}),3.5,2.5,-3.45);
+}
+function pipeNet(g,f,heads){ // ceiling pipes + sprinklers
+ const y=FYB[f]+CEIL-.35,m=red();
+ rod(g,V(-3.2,y,0),V(5.5,y,0),.06,m);
+ heads.forEach(([x,z])=>{rod(g,V(x,y,0),V(x,y,z),.045,m);rod(g,V(x,y,z),V(x,y-.2,z),.03,m);add(g,new THREE.SphereGeometry(.07,10,8),std(0xd9a21b),x,y-.24,z)});
+}
+const HEADS=[0,1,2].map(()=>[[-1.5,-2],[1.5,-2],[4.5,-2],[-1.5,2],[1.5,2.0],[4.5,2.0]]);
+{ // H wet 2F
+ const g=grp('aH');pipeNet(g,1,HEADS[1]);
+}
+{ // G pre-action 1F
+ const g=grp('aG');pipeNet(g,2,HEADS[2]);const m=red();
+ rod(g,V(5.5,0,2.5),V(5.5,FYB[2]+CEIL-.35,2.5),.1,m);rod(g,V(5.5,2.8,2.5),V(5.5,2.8,0),.07,m);
+ box(g,.5,.6,.5,m,5.5,1.0,2.5);cyl(g,.28,.1,std(0xffffff),5.5,1.5,2.5);add(g,new THREE.TorusGeometry(.25,.04,8,20),std(0xe0b020),5.5,1.5,2.5).rotation.x=Math.PI/2;
+ box(g,.3,.3,.3,std(0x2255aa),5.5,2.1,2.5);
+}
+{ // I FM200 3F
+ const g=grp('aI'),m=red(),y=FYB[0];
+ for(let i=0;i<3;i++){cyl(g,.22,1.7,m,4.3+i*.55,y+.85,-2.9);cyl(g,.07,.2,std(0x20242a),4.3+i*.55,y+1.8,-2.9)}
+ rod(g,V(4.2,y+2.0,-2.9),V(5.2,y+2.0,-2.9),.06,m);rod(g,V(4.7,y+2.0,-2.9),V(4.7,y+CEIL-.3,-2.9),.06,m);rod(g,V(4.7,y+CEIL-.3,-2.9),V(-1,y+CEIL-.3,-2.9),.06,m);
+ [[-1,-2.9],[1.5,-2.9]].forEach(([x,z])=>{cyl(g,.1,.12,std(0xcfd4d8),x,y+CEIL-.4,z)});
+}
+{ // J pump house + tank piping
+ const g=grp('aJ'),m=red();
+ [[9.4,2.6],[10.8,2.6]].forEach(([x,z])=>{box(g,.9,.5,.6,m,x,.45,z);cyl(g,.22,.5,std(0xe0e0e0),x-.55,.5,z).rotation.z=Math.PI/2;cyl(g,.3,.5,std(0x20242a),x+.55,.5,z).rotation.z=Math.PI/2});
+ box(g,.8,1.3,.2,std(0x2b3036),11.9,.7,3.8);box(g,.5,.4,.02,std(0x2bd05a,{emissive:0x2bd05a,emissiveIntensity:.5}),11.9,1.1,3.7);
+ rod(g,V(8.6,.5,2.5),V(5.5,.5,2.5),.09,m);rod(g,V(9.4,.5,1.2),V(10.5,.5,-.5),.09,m);
+ const water=cyl(g,1.35,2.2,std(0x2a8fd6,{transparent:true,opacity:.5}),10.5,1.2,-2);
+}
+/* ---------------- passive layer ---------------- */
+const PB=0x5f87d6;
+const coat=std(0xe8a23a,{transparent:true,opacity:.62,roughness:.7});
+const coatMats=[];
+{ // A coated columns (shell around base steel column)
+ const g=grp('pA');for(let f=0;f<3;f++)[[1.5,1.5],[4.5,1.5]].forEach(([x,z])=>{const m=coat.clone();coatMats.push([f,m]);const s=box(g,.44,CEIL-.02,.44,m,x,FYB[f]+CEIL/2,z);s.userData.sw=1;s.castShadow=false})
+}
+{ // B sprayed beams
+ const g=grp('pB'),m=std(0xe9eef2,{roughness:1});for(let f=0;f<3;f++)box(g,9.6,.42,.42,m,1.2,FYB[f]+CEIL-.21,1.5);
+ for(let f=0;f<3;f++)box(g,9.62,.05,.44,std(PB),1.2,FYB[f]+CEIL-.42,1.5);
+}
+{ // C boards on column
+ const g=grp('pC'),m=std(0xf0f0ea,{roughness:.95});box(g,.7,CEIL,.7,m,-2,FYB[0]+CEIL/2,1.5);box(g,.74,.06,.74,std(PB),-2,FYB[0]+.03,1.5);box(g,.74,.06,.74,std(PB),-2,FYB[0]+CEIL-.03,1.5);
+}
+{ // D duct 2F + F damper
+ const y=FYB[1]+CEIL-.75,g=grp('pD'),m=std(0xaeb7bf,{metalness:.4,roughness:.4});
+ box(g,6.9,.5,.6,m,0,y,-1.4);box(g,6.9,.54,.64,std(PB,{transparent:true,opacity:.45}),0,y,-1.4);for(let i=0;i<6;i++)box(g,.04,.56,.66,std(PB),-3.1+i*1.2,y,-1.4);
+ const f=grp('pF');box(f,.06,.62,.7,std(0x20242a),3.5,y,-1.4);for(let i=0;i<5;i++)box(f,.1,.07,.62,std(PB),3.5,y-.24+i*.12,-1.4)
+}
+{ // E firestop collars
+ const g=grp('pE'),pm=std(0x6a737a,{metalness:.5});rod(g,V(5.0,0,2.5),V(5.0,FYB[0]+CEIL+.4,2.5),.06,pm);
+ [FYB[1],FYB[0],FYB[0]+CEIL+.25].forEach(y=>{add(g,new THREE.TorusGeometry(.2,.07,10,24),std(0xe8a23a,{emissive:0x803000,emissiveIntensity:.3}),5,y,2.5).rotation.x=Math.PI/2;cyl(g,.15,.1,std(PB),5,y,2.5)})
+}
+const shut=new THREE.Group();
+{ // G shutter 1F right wall
+ const g=grp('pG');box(g,.4,.35,2.6,std(0x5a626a),5.85,2.4,-1.2);
+ shut.position.set(5.9,0,-1.2);g.add(shut);for(let i=0;i<14;i++)box(shut,.08,.15,2.4,std(0xc7ccd1,{metalness:.5}),0,2.15-i*.15,0);
+}
+{ // H partition 2F
+ const g=grp('pH');box(g,.24,CEIL,7.2,std(0xd8e0f0,{roughness:.9}),2.5,FYB[1]+CEIL/2,0);box(g,.26,.08,7.2,std(PB),2.5,FYB[1]+.04,0);box(g,.26,.08,7.2,std(PB),2.5,FYB[1]+CEIL-.04,0);
+ for(let i=0;i<9;i++)box(g,.27,.03,7.2,std(PB,{transparent:true,opacity:.35}),2.5,FYB[1]+.4+i*.3,0)
+}
+{ // I roof glazing
+ const g=grp('pI'),y=FYB[0]+CEIL+.25;box(g,3.4,.3,3.4,std(PB),1.5,y+.15,0);
+ const gl=add(g,new THREE.ConeGeometry(2.2,1.3,4),std(0x9fd0ea,{transparent:true,opacity:.5,roughness:.1,metalness:.3}),1.5,y+.95,0);gl.rotation.y=Math.PI/4;gl.castShadow=false
+}
+{ // J glass wall 1F
+ const g=grp('pJ');const gl=box(g,.08,CEIL-.1,7.0,std(0x9fd0ea,{transparent:true,opacity:.35,roughness:.1,metalness:.2}),-0.5,CEIL/2,0);gl.castShadow=false;
+ for(let i=0;i<5;i++)box(g,.14,CEIL-.1,.1,std(PB),-0.5,CEIL/2,-3.4+i*1.7);box(g,.14,.1,7.0,std(PB),-0.5,.05,0);box(g,.14,.1,7.0,std(PB),-0.5,CEIL-.1,0);
+}
+function door(g,x,y,z,glass=false,rotY=0){const d=new THREE.Group();d.position.set(x,y,z);d.rotation.y=rotY;g.add(d);
+ box(d,.1,2.1,1.1,std(0xd9a840,{roughness:.6}),0,1.05,0);box(d,.14,2.2,.06,std(PB),0,1.1,-.58);box(d,.14,2.2,.06,std(PB),0,1.1,.58);box(d,.14,.06,1.2,std(PB),0,2.18,0);
+ add(d,new THREE.SphereGeometry(.05,10,8),std(0xc0c4c8,{metalness:.9}),-.1,1.0,.4);
+ if(glass)box(d,.12,.7,.5,std(0x9fd0ea,{transparent:true,opacity:.5}),0,1.5,0);return d}
+{ const g=grp('pK');door(g,-3.5,FYB[1],0);box(g,.12,.08,.5,std(0x20242a),-3.42,FYB[1]+2.05,.3);box(g,.16,.06,.04,std(0xc0c4c8),-3.42,FYB[1]+2.05,.55) }
+{ const g=grp('pL');door(g,-3.5,FYB[2],0);door(g,-3.5,FYB[0],0) }
+{ const g=grp('pM');door(g,5.9,FYB[1],1.0,true) }
+
+/* ---------------- fire visuals ---------------- */
+const FIREPOS=[[-1.2,.8],[.5,-.6],[2,1.0],[4,-.4]];
+const NF=90;
+const flames=[0,1,2].map(f=>{const g=new THREE.Group();scene.add(g);
+ const pos=new Float32Array(NF*3),col=new Float32Array(NF*3),life=new Float32Array(NF),src=new Float32Array(NF*2);
+ for(let k=0;k<NF;k++){life[k]=Math.random();const fp=FIREPOS[k%FIREPOS.length];src[k*2]=fp[0];src[k*2+1]=fp[1]}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+ const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:1.15,map:texGlow,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));pts.frustumCulled=false;g.add(pts);
+ const l=new THREE.PointLight(0xff7a2a,0,9);l.position.set(1,FYB[f]+1.5,0);g.add(l);g.visible=false;return {g,l,pos,col,life,src,geo}});
+// smoke puffs (sprites) per floor
+const puffs=[0,1,2].map(f=>{const a=[];for(let k=0;k<26;k++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:texSmoke,transparent:true,depthWrite:false,opacity:0}));sp.userData={life:Math.random(),x:-1+Math.random()*5,z:-1.5+Math.random()*3};sp.renderOrder=5;scene.add(sp);a.push(sp)}return a});
+const smokeM=[0,1,2].map(f=>{const m=new THREE.Mesh(new THREE.BoxGeometry(9.2,CEIL-.1,7),new THREE.MeshBasicMaterial({color:0x2b2f33,transparent:true,opacity:0,depthWrite:false}));m.position.set(1.4,FYB[f]+CEIL/2,0);m.renderOrder=3;scene.add(m);return m});
+const gasM=new THREE.Mesh(new THREE.BoxGeometry(9.2,CEIL-.1,7),new THREE.MeshBasicMaterial({color:0x7fd0ff,transparent:true,opacity:0,depthWrite:false}));gasM.position.set(1.4,FYB[0]+CEIL/2,0);gasM.renderOrder=4;scene.add(gasM);
+const NP=14;const spr=[1,2].map(f=>{const n=HEADS[f].length*NP,pos=new Float32Array(n*3),vel=new Float32Array(n*3);const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ const p=new THREE.Points(geo,new THREE.PointsMaterial({color:0x4fb4ff,size:.09,transparent:true,opacity:.85,depthWrite:false}));p.visible=false;p.frustumCulled=false;scene.add(p);return {f,p,pos,vel,n}});
+function resetDrop(s,k,init){const h=HEADS[s.f][Math.floor(k/NP)],y0=FYB[s.f]+CEIL-.5;const a=Math.random()*6.28,r=Math.random()*.9;
+ s.pos[k*3]=h[0]+Math.cos(a)*r*.2;s.pos[k*3+1]=init?y0-Math.random()*(CEIL-.6):y0;s.pos[k*3+2]=h[1]+Math.sin(a)*r*.2;s.vel[k*3]=Math.cos(a)*r;s.vel[k*3+1]=-(2+Math.random()*1.4);s.vel[k*3+2]=Math.sin(a)*r}
+spr.forEach(s=>{for(let k=0;k<s.n;k++)resetDrop(s,k,true)});
+
+/* ---------------- labels, camera, selection ---------------- */
+const labels=$('#labels');
+ITEMS.forEach(i=>{const a=ANCH[i.id];i.w=V(...a);const b=document.createElement('button');b.type='button';b.className='badge '+i.k;b.dataset.id=i.id;b.textContent=i.l;b.setAttribute('aria-label',i.l+': '+i.n);labels.appendChild(b);i.el=b});
+const flabs=PRE.map((t,f)=>{const e=document.createElement('div');e.className='flab';e.textContent=t;labels.appendChild(e);return {e,w:V(-3.2,FYB[f]+CEIL-.15,3.3)}});
+const CAMS={overview:[V(12,10.5,17),V(1.5,4.6,0)],front:[V(1,5.5,19),V(1,5,0)],f3:[V(8,11,14),V(1.4,8.3,0)],f2:[V(8,7.5,14),V(1.4,4.9,0)],f1:[V(8,4,14),V(1.4,1.5,0)],pump:[V(15,4.5,9),V(9,1.8,0)]};
+let tween=null;
+function flyTo(pos,tgt){tween={pos:pos.clone(),tgt:tgt.clone()}}
+function setCam(n){flyTo(...CAMS[n].map(v=>v.clone()));$$('#cams button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cam===n))}
+camera.position.copy(CAMS.overview[0]);controls.target.copy(CAMS.overview[1]);
+$$('#cams button').forEach(b=>b.addEventListener('click',()=>setCam(b.dataset.cam)));
+controls.addEventListener('start',()=>{tween=null;$$('#cams button').forEach(b=>b.setAttribute('aria-pressed','false'))});
+
+let helpers=[];
+function highlight(){helpers.forEach(h=>{scene.remove(h);h.geometry.dispose()});helpers=[];
+ const g=G[sel];if(!g||!g.visible)return;
+ g.traverse(o=>{if(o.isMesh&&o.parent&&!o.userData.sw){const bh=new THREE.BoxHelper(o,0xffcc00);bh.material.depthTest=false;bh.renderOrder=10;scene.add(bh);helpers.push(bh)}});
+ helpers=helpers.slice(0,60)}
+function focusItem(){const i=byId[sel];const dir=i.id==='aJ'?V(.5,.4,1):V(.45,.3,1);flyTo(i.w.clone().add(dir.normalize().multiplyScalar(i.id==='aJ'?9:7)),i.w.clone());$$('#cams button').forEach(b=>b.setAttribute('aria-pressed','false'))}
+
+const raycaster=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;const r=renderer.domElement.getBoundingClientRect();
+ ptr.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(ptr,camera);
+ const hits=raycaster.intersectObjects([act,pas].filter(o=>o.visible),true);
+ for(const h of hits){let o=h.object;while(o&&!Object.keys(G).find(k=>G[k]===o))o=o.parent;if(o&&o.visible){sel=Object.keys(G).find(k=>G[k]===o);pick(false);return}}});
+
+/* ---------------- UI state ---------------- */
+let mode='both',sel='aA';
 function applyMode(){
  $$('#g-mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
- $$('.layer.act').forEach(g=>g.classList.toggle('off',mode==='passive'));
- $$('.layer.pas').forEach(g=>g.classList.toggle('off',mode==='active'));
+ act.visible=mode!=='passive';pas.visible=mode!=='active';
  const vis=ITEMS.filter(i=>mode==='both'||(mode==='active'?i.k==='a':i.k==='p'));
+ ITEMS.forEach(i=>i.el.hidden=!vis.includes(i));
  if(!vis.includes(byId[sel]))sel=vis[0].id;
  $('#list').innerHTML=vis.map(i=>`<button type="button" data-id="${i.id}" aria-pressed="${i.id===sel}"><span class="b ${i.k}">${i.l}</span>${i.n}</button>`).join('');
  show();
 }
-function show(){
- const i=byId[sel];
- $$('.badge').forEach(b=>b.classList.toggle('sel',b.dataset.id===sel));
- $$('.it').forEach(e=>e.classList.toggle('hl',e.dataset.id===sel));
+function show(){const i=byId[sel];
+ ITEMS.forEach(x=>x.el.classList.toggle('sel',x.id===sel));
  $$('#list button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===sel));
  $('#info').innerHTML=`<span class="tag ${i.k}">${i.k==='a'?'Active':'Passive'} ${i.l}</span><h3>${i.n}</h3><p>${i.d}</p><p><span class="k">How it works</span>${i.h}</p><p><span class="k">If it fails</span>${i.f}</p><div class="meta"><span class="chip">Needs: ${i.pw}</span><span class="chip">${i.k==='a'?'Triggered':'Always in place'}</span></div>`;
-}
-document.addEventListener('click',e=>{const t=e.target.closest('.badge,#list button');if(t){sel=t.dataset.id;const i=byId[sel];if(i&&((i.k==='a'&&mode==='passive')||(i.k==='p'&&mode==='active')))mode='both';applyMode()}});
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('badge')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+ highlight()}
+function pick(fly=true){const i=byId[sel];if((i.k==='a'&&mode==='passive')||(i.k==='p'&&mode==='active'))mode='both';applyMode();if(fly)focusItem()}
+document.addEventListener('click',e=>{const t=e.target.closest('.badge,#list button');if(t){sel=t.dataset.id;pick(true)}});
 $$('#g-mode button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;applyMode();reset()}));
 
 /* ---------------- fire simulation ---------------- */
-let fireFloor=1, speed=2, power=true, S=null, raf=0, last=0;
+let fireFloor=1,speed=2,power=true,S=null,timer=0,last=0;
 const FNAME=['3F server room','2F office','1F cleanroom'];
 function fresh(){return{t:0,run:false,f:[0,0,0],s:[0,0,0],steel:[1,1,1],ign:[null,null,null],alarm:null,brig:null,brigOn:false,spr:[false,false,false],fm:{cd:null,done:false},log:[],cap:'',spread:[0,0,0],done:false,collapsed:false}}
 function say(t,tag,msg){S.log.unshift({t,tag,msg});if(S.log.length>60)S.log.pop()}
-function reset(){S=fresh();power=$('#s-power').getAttribute('aria-checked')!=='true';draw();$('#log').innerHTML='';$('#cap').textContent='';}
-function ignite(fl){if(S.run)return;fireFloor=fl;$$('#g-floor button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===fl));S.f[fl]=.05;S.ign[fl]=0;S.run=true;say(0,'x','Fire starts in the '+FNAME[fl]+'.');S.cap='Fire starts in the '+FNAME[fl];last=performance.now();clearInterval(raf);raf=setInterval(()=>loop(performance.now()),50)}
-function loop(now){const dt=Math.min(.5,(now-last)/1000)*speed;last=now;
- let rem=dt;while(rem>0){const h=Math.min(.1,rem);step(h);rem-=h}
- draw();if(!S.run||S.done)clearInterval(raf)}
+function reset(){clearInterval(timer);S=fresh();power=$('#s-power').getAttribute('aria-checked')!=='true';$('#log').innerHTML='';draw()}
+function ignite(fl){if(S.run)return;fireFloor=fl;$$('#g-floor button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===fl));S.f[fl]=.05;S.ign[fl]=0;S.run=true;say(0,'x','Fire starts in the '+FNAME[fl]+'.');S.cap='Fire starts in the '+FNAME[fl];last=performance.now();clearInterval(timer);timer=setInterval(()=>loop(performance.now()),50);setCam(['f3','f2','f1'][fl])}
+function loop(now){const dt=Math.min(.5,(now-last)/1000)*speed;last=now;let rem=dt;while(rem>0){const h=Math.min(.1,rem);step(h);rem-=h}if(!S.run||S.done)clearInterval(timer)}
 function step(dt){
  S.t+=dt;const t=S.t;
  const passiveOn=mode!=='active', activeOn=mode!=='passive'&&power;
  for(let i=0;i<3;i++){
   if(S.f[i]<=0)continue;
   const fl=S.f[i];
-  // detection
-  if(activeOn&&S.alarm===null&&(S.s[i]>.04||fl>.12)){S.alarm=t;say(t,'a','Smoke detector trips, panel raises the alarm. Horns and strobes sound.');S.cap='Detector trips, alarm sounds';
-   S.brig=t+45;say(t,'a','Panel signals the fire brigade.');}
-  if(!activeOn&&S.alarm===null&&fl>.45&&S.s[i]>.3){S.alarm=t;say(t,'x','Occupants smell smoke and shout. No automatic alarm.');S.brig=t+50;S.cap='No automatic alarm. Someone raises it by hand';}
+  if(activeOn&&S.alarm===null&&(S.s[i]>.04||fl>.12)){S.alarm=t;say(t,'a','Smoke detector trips, panel raises the alarm. Horns and strobes sound.');S.cap='Detector trips, alarm sounds';S.brig=t+45;say(t,'a','Panel signals the fire brigade.')}
+  if(!activeOn&&S.alarm===null&&fl>.45&&S.s[i]>.3){S.alarm=t;say(t,'x','Occupants smell smoke and shout. No automatic alarm.');S.brig=t+50;S.cap='No automatic alarm. Someone raises it by hand'}
   let drop=0;
   if(activeOn){
    if(i===1&&fl>=.25){if(!S.spr[1]){S.spr[1]=true;say(t,'a','2F sprinkler head bursts at 68 °C and sprays the fire. The system needs no power.');S.cap='Sprinkler operates'}drop=.07+fl*.05}
@@ -383,68 +517,91 @@ function step(dt){
     if(!S.fm.done){S.fm.cd-=dt;if(S.fm.cd<=0){S.fm.done=true;S.spr[0]=true;say(t,'a','FM200 discharges and floods the room.');S.cap='FM200 discharges'}}
     if(S.fm.done)drop=.35}
   }
-  // an unpowered wet sprinkler still works (mechanical)
   if(!activeOn&&mode!=='passive'&&i===1&&fl>=.25){if(!S.spr[1]){S.spr[1]=true;say(t,'a','Power cut, but the wet sprinkler is mechanical and still operates.');S.cap='Wet sprinkler still works without power'}drop=.07+fl*.05}
   if(S.brig!==null&&t>=S.brig){if(!S.brigOn){S.brigOn=true;say(t,'x','Fire brigade arrives and starts fighting the fire.');S.cap='Fire brigade arrives'}drop+=.05}
   if(drop>0)S.f[i]=Math.max(0,fl-drop*dt*1.4);
   else S.f[i]=Math.min(1,fl+.028*dt*(fl<.15?1.6:1));
-  // smoke
   const sp=S.spr[i]?.3:1;
   S.s[i]=Math.min(1,S.s[i]+S.f[i]*.04*sp*dt);
-  // structure
   const hot=Math.max(0,S.f[i]-.5)*2;
-  if(hot>0){const rate=passiveOn?.0012:.012;const before=S.steel[i];S.steel[i]=Math.max(0,S.steel[i]-hot*rate*dt);
+  if(hot>0){const rate=passiveOn?.0012:.012;S.steel[i]=Math.max(0,S.steel[i]-hot*rate*dt);
    if(passiveOn&&!S.said1&&S.f[i]>=.6){S.said1=true;say(t,'p','Intumescent coating swells and boards insulate the steel. Strength holds.');S.cap='Coating swells, steel stays cool'}
    if(!passiveOn&&!S.said1b&&S.steel[i]<.8){S.said1b=true;say(t,'x','Unprotected steel is heating up and losing strength.');S.cap='Unprotected steel is weakening'}
    if(S.steel[i]<.45&&!S.collapsed){S.collapsed=true;say(t,'x','Structure fails. Floor collapse risk.');S.cap='Structure at risk of collapse'}}
-  // spread
   [i-1,i+1].forEach(j=>{if(j<0||j>2)return;
    S.s[j]=Math.min(1,S.s[j]+(S.s[i]-S.s[j]>0?(S.s[i]-S.s[j])*(passiveOn?.004:.05)*dt:0));
    if(passiveOn&&!S['sd'+i]&&S.s[i]>.3){S['sd'+i]=true;say(t,'p','Fire doors, seals and partitions keep smoke in the room. The stair stays clear.');S.cap='Compartment holds the smoke'}
    if(S.f[i]>=.7&&S.f[j]===0){S.spread[j]+=dt*(passiveOn?0:1);if(S.spread[j]>12){S.f[j]=.05;S.ign[j]=t;say(t,'x','Fire spreads to the '+FNAME[j]+' through gaps and openings.');S.cap='Fire spreads to next floor'}}
   });
  }
- // smoke leaks even when the source is out; decay
  for(let i=0;i<3;i++)if(S.f[i]<=0&&S.s[i]>0)S.s[i]=Math.max(0,S.s[i]-.004*dt);
- // end
  const any=S.f.some(v=>v>0);
  if(S.run&&!any&&S.t>3){S.done=true;S.run=false;say(t,'x','Fire out.');S.cap='Fire out'}
  if(S.t>240&&any){S.done=true;S.run=false;say(t,'x','Demo stops here: the fire is still burning.');S.cap='Still burning after 4 minutes'}
+ draw()
 }
 function draw(){
- if(!S)return;
- const t=S.t;
- for(let i=0;i<3;i++){
-  const f=S.f[i];
-  $('#sm'+i).setAttribute('opacity',(S.s[i]*.78).toFixed(2));
-  const sp=$('#sp'+i);sp.setAttribute('opacity',S.spr[i]&&f>0&&i>0?1:0);
-  const g=$('#gas'+i);g.setAttribute('opacity',i===0&&S.fm.done&&f>0?.4:i===0&&S.fm.done?Math.max(0,.4-(t-0)*0):0);
-  let h='';
-  if(f>0){const y=FY[i]+FH-6;[340,420,500,580].forEach((x,k)=>{h+=flameSvg(x+(k%2)*8,y,(0.25+f*1.2)*(0.7+0.3*((k+1)%3)))})}
-  $('#fl'+i).innerHTML=h;
- }
- const al=S.alarm!==null;
- $$('.det').forEach(d=>d.setAttribute('fill',al&&mode!=='passive'&&power?'var(--act)':'#fff'));
- $$('.horn').forEach(d=>{d.classList.toggle('strobe',al&&mode!=='passive'&&power)});
+ if(!S)return;const t=S.t;
  $('#h-t').textContent=Math.floor(t)+' s';
  $('#h-al').textContent=S.alarm===null?'–':Math.floor(S.alarm)+' s';
  const others=Math.max(...S.s.map((v,i)=>S.f[i]>0||S.ign[i]!==null?0:v),0);
  $('#h-sm').textContent=Math.round(others*100)+' %';
- const steel=Math.min(...S.steel);$('#h-steel').textContent=Math.round(steel*100)+' %';
+ $('#h-steel').textContent=Math.round(Math.min(...S.steel)*100)+' %';
  const burning=S.f.some(v=>v>0);
  $('#h-st').textContent=!S.run&&!S.done&&t===0?'Ready':S.done?(burning?'Burning':'Fire out'):S.spr.some((v,i)=>v&&S.f[i]>0)||S.brigOn?'Suppressing':S.f.some(v=>v>=.6)?(mode!=='active'?'Contained, burning':'Developed fire'):'Growing';
  $('#cap').textContent=S.cap;
- $('#log').innerHTML=S.log.map(l=>`<li><span class="t">${Math.floor(l.t)} s</span><span class="${l.tag}">${l.tag==='a'?'ACT':l.tag==='p'?'PAS':'!'}</span><span>${l.msg}</span></li>`).join('');
-}
+ $('#log').innerHTML=S.log.map(l=>`<li><span class="t">${Math.floor(l.t)} s</span><span class="${l.tag}">${l.tag==='a'?'ACT':l.tag==='p'?'PAS':'!'}</span><span>${l.msg}</span></li>`).join('')}
 $('#b-fire').addEventListener('click',()=>{if(S.run||S.done)reset();ignite(fireFloor)});
-$('#b-reset').addEventListener('click',()=>{clearInterval(raf);reset()});
+$('#b-reset').addEventListener('click',()=>{reset();setCam('overview')});
 $$('#g-floor button').forEach(b=>b.addEventListener('click',()=>{fireFloor=+b.dataset.f;$$('#g-floor button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
 $$('#g-speed button').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.v;$$('#g-speed button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
-$('#s-power').addEventListener('click',e=>{const b=e.currentTarget,on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);power=!on;if(S&&S.run===false&&!S.done)draw()});
-document.addEventListener('click',e=>{const h=e.target.closest('.hit');if(h){if(S.run||S.done){clearInterval(raf);reset()}ignite(+h.dataset.f)}});
-let _pw=true;
-// power switch is read live in step via `power`
-power=true;S=fresh();applyMode();draw();
+$('#s-power').addEventListener('click',e=>{const b=e.currentTarget,on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);power=!on});
+
+/* ---------------- render loop ---------------- */
+const clock=new THREE.Clock();
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(size).observe(stage);size();
+const tmp=V(0,0,0);
+function frame(){const dt=Math.min(.1,clock.getDelta()),T=clock.elapsedTime;
+ if(tween){camera.position.lerp(tween.pos,.08);controls.target.lerp(tween.tgt,.08);if(camera.position.distanceTo(tween.pos)<.05&&controls.target.distanceTo(tween.tgt)<.05)tween=null}
+ controls.update();
+ if(S){const alarmOn=S.alarm!==null&&mode!=='passive'&&power;
+  for(let f=0;f<3;f++){const fl=S.f[f],F=flames[f];F.g.visible=fl>0;
+   if(fl>0){F.l.intensity=fl*(14+3*Math.sin(T*13))*(1+.2*Math.sin(T*23));
+    const n=Math.min(NF,Math.floor(34+NF*fl));
+    for(let k=0;k<NF;k++){let lf=F.life[k]+dt*(.9+.5*((k*7)%5)/5);if(lf>1)lf-=1;F.life[k]=lf;
+     const on=k<n,r=.18+fl*.4,h=.7+fl*1.9;
+     F.pos[k*3]=F.src[k*2]+Math.sin(k*12.9+T*2+lf*4)*r*(1-lf*.5);F.pos[k*3+1]=FYB[f]+.1+lf*h;F.pos[k*3+2]=F.src[k*2+1]+Math.cos(k*7.7+T*2.3+lf*3)*r*(1-lf*.5);
+     const b=on?Math.pow(1-lf,1.3)*(.75+fl*.5):0;F.col[k*3]=b;F.col[k*3+1]=b*(.25+.55*(1-lf));F.col[k*3+2]=b*.05*(1-lf)}
+    F.geo.attributes.position.needsUpdate=F.geo.attributes.color.needsUpdate=true}
+   puffs[f].forEach(sp=>{const u=sp.userData,on=S.s[f]>.02&&(fl>0||S.s[f]>.15);u.life=(u.life+dt*.18)%1;const lf=u.life;
+    sp.position.set(u.x+lf*.8,FYB[f]+1+lf*(CEIL-1.2),u.z);sp.scale.setScalar(1.4+lf*2.4);sp.material.opacity=on?Math.sin(lf*Math.PI)*Math.min(.65,S.s[f]*.9):0});
+   smokeM[f].material.opacity=Math.min(.5,S.s[f]*.55);smokeM[f].visible=S.s[f]>.01;
+   // column heat and intumescent swelling
+   const heat=fl>.5?(fl-.5)*2:0,prot=mode!=='active';
+   colMat[f].emissive.setRGB(heat*(prot?.12:.9),heat*(prot?.03:.12),0);
+   const sw=prot&&fl>.5?Math.min(1,(fl-.5)*3):0;
+   coatMats.forEach(([ff,m])=>{if(ff===f){m.color.setHex(sw>0?0x2a2623:0xe8a23a)}});
+  }
+  gasM.material.opacity=S.fm.done&&S.f[0]>0?.35+.08*Math.sin(T*3):Math.max(0,gasM.material.opacity-dt*.2);
+  spr.forEach(s=>{const on=S.spr[s.f]&&S.f[s.f]>0&&act.visible;s.p.visible=on;if(on){for(let k=0;k<s.n;k++){s.pos[k*3]+=s.vel[k*3]*dt*.5;s.pos[k*3+1]+=s.vel[k*3+1]*dt;s.pos[k*3+2]+=s.vel[k*3+2]*dt*.5;if(s.pos[k*3+1]<FYB[s.f]+.1)resetDrop(s,k,false)}s.p.geometry.attributes.position.needsUpdate=true}});
+  horns.forEach(m=>m.emissiveIntensity=alarmOn?(Math.sin(T*18)>0?2.2:.1):0);
+  dets.forEach(m=>{m.color.setHex(alarmOn?0xff3030:0xffffff);m.emissive.setHex(alarmOn?0xff0000:0);m.emissiveIntensity=alarmOn?.8:0});
+  const cl=S.f[2]>0&&mode!=='active'?1:0;shut.scale.y+=((cl?1:.12)-shut.scale.y)*.03;shut.position.y=(1-shut.scale.y)*2.3;
+ }
+ helpers.forEach(h=>{h.update();h.material.opacity=.6+.4*Math.sin(T*6);h.material.transparent=true});
+ // labels
+ const w=stage.clientWidth,h=stage.clientHeight;
+ const place=(el,v)=>{tmp.copy(v).project(camera);const vis=tmp.z<1;el.style.display=vis?'':'none';el.style.transform=`translate(${(tmp.x*.5+.5)*w}px,${(-tmp.y*.5+.5)*h}px)`};
+ ITEMS.forEach(i=>{if(!i.el.hidden)place(i.el,i.w)});flabs.forEach(l=>place(l.e,l.w));
+ renderer.render(scene,camera)}
+renderer.setAnimationLoop(frame);
+
+/* init */
+$('#b-fire').disabled=false;
+S=fresh();applyMode();draw();
+window.AP={THREE,scene,camera,controls,S:()=>S,setMode:m=>{mode=m;applyMode();reset()}};
+$('#g-floor [data-f="1"]').setAttribute('aria-pressed','true');
 
 /* ---------------- quiz ---------------- */
 const QZ=[['Sprinkler system','A','Sprays water automatically when heat is detected.'],['Fire-rated wall','P','Built in. It simply resists fire for 60 to 120 minutes.'],['Smoke detector','A','It senses smoke and triggers an alarm.'],['Intumescent paint on steel','P','No action needed. It swells by itself in heat, but nothing is switched on.'],['Firestop sealant around pipes','P','Fills the gaps so the wall or floor rating is not broken.'],['FM200 gas system','A','Discharges gas on detection to put out the fire.'],['Fire hose reel','A','A person has to use it, and it needs water. That makes it an active measure.'],['Self-closing fire door','P','Classified as passive. Its self-closer is mechanical, not a powered system.'],['Smoke extraction fan','A','Powered fans clear smoke to keep escape routes usable.'],['Fire-resistant glass wall','P','Looks like glass, works like a wall. Nothing moves or switches.'],['Fire pump','A','Provides the pressure and flow for sprinklers and hydrants.'],['Fire alarm sounder','A','Warns occupants when the panel triggers it.'],['Protected escape stairway (rated walls)','P','Fire-rated construction around the stair keeps the escape route safe.'],['Emergency lighting','A','Active: it needs a battery and switches on when power fails.']];
@@ -455,7 +612,8 @@ function qShow(){if(qi>=qOrder.length){$('#q-item').textContent='Done! '+qsc+' /
 function qAns(a){if(qi>=qOrder.length)return;const q=QZ[qOrder[qi]];const ok=q[1]===a;if(ok)qsc++;
  const fb=$('#q-fb');fb.className='fb '+(ok?'ok':'no');fb.textContent=(ok?'Correct. ':'Not quite: it is '+(q[1]==='A'?'active. ':'passive. '))+q[2];qi++;setTimeout(qShow,ok?900:2200)}
 $('#q-a').onclick=()=>qAns('A');$('#q-p').onclick=()=>qAns('P');qNew();
-window.addEventListener('message',e=>{});
+
 </script>
+<script>setTimeout(function(){var l=document.getElementById('load');if(l)l.textContent='The 3D view could not load. It needs WebGL and an internet connection to fetch three.js.'},9000)</script>
 </body>
 </html>
