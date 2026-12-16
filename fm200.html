@@ -87,7 +87,18 @@ body.emb{padding-block:6px 24px}
 .note{font-size:12px;color:var(--muted);margin:0}
 @media(max-width:560px){.hud{width:auto;right:10px;top:auto;bottom:auto;font-size:11px;padding:7px 9px;gap:4px}.hud .hide-sm{display:none}
   .cams{top:auto;bottom:8px;right:8px;max-width:none}.cap{bottom:auto;top:96px;font-size:13px}.stage{height:70vh}}
+
+/* Cohesive Motion & Control-Room Polish */
+button, .btn {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease !important;
+}
+button:hover:not(:disabled), .btn:hover:not(:disabled) { transform: translateY(-1px); }
+button:active:not(:disabled), .btn:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
 </style>
+
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>

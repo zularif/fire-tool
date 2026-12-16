@@ -5,7 +5,7 @@ import {
   AdditiveBlending, BoxGeometry, CapsuleGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide,
   EdgesGeometry, GridHelper, Group, HemisphereLight, DirectionalLight, LineBasicMaterial, LineSegments, MathUtils, Mesh,
   MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Points, PointsMaterial, Raycaster, RepeatWrapping, Scene, ShaderMaterial,
-  CircleGeometry, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3, WebGLRenderer, Fog, InstancedMesh, Object3D, Line
+  CircleGeometry, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3, WebGLRenderer, Fog, InstancedMesh, Object3D, Line, PointLight, ACESFilmicToneMapping
 } from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -25,7 +25,7 @@ let running = false, raf = 0, lastT = 0, T = 0;
 const floors = [], dynG = [], walls = [], IN = [], OUT = [], pickables = [];
 let L = {on: new Set(), outState: {}, inState: {}, sil: false, rank: 0, leds: {}, scr: {h: 'SYSTEM NORMAL', c: '', l: []}};
 let cfgRef = null, floorCap = 3, showWalls = true, tween = null, dark = false, facp = null, lift = null, gasBox = null, hoverDev = null;
-let pinTip = 0, composer = null, bloom = null, coG = null;
+let pinTip = 0, composer = null, bloom = null, coG = null, exploded = false, floorY = [0, 4, 8, 12], floorV = [0, 0, 0, 0], alarmLight = null;
 const M = {};
 /* layer switches (System layers panel): pipes are matched by material, devices / labels by userData.layer */
 const LAYER = {water: true, sprinkler: true, fm200: true, fas: true, notif: true, labels: true};
@@ -1048,7 +1048,34 @@ function applyFloors() {
 }
 function loop(t) {
   raf = requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t; T += dt;
-  if (tween) { tween.u = Math.min(1, tween.u + dt / .9); const e = tween.u * tween.u * (3 - 2 * tween.u); controls.target.lerpVectors(tween.t0, tween.t1, e); camera.position.lerpVectors(tween.p0, tween.p1, e); if (tween.u >= 1) tween = null; }
+  if (tween) {
+    tween.u = Math.min(1, tween.u + dt / 1.05);
+    const e = 1 - Math.pow(1 - tween.u, 3);
+    controls.target.lerpVectors(tween.t0, tween.t1, e);
+    camera.position.lerpVectors(tween.p0, tween.p1, e);
+    const arcLift = Math.sin(tween.u * Math.PI) * Math.min(6, tween.p0.distanceTo(tween.p1) * 0.14);
+    camera.position.y += arcLift;
+    if (tween.u >= 1) tween = null;
+  }
+  const spc = exploded ? 7.6 : FH;
+  let movedFloors = false;
+  for (let fi = 0; fi < floors.length; fi++) {
+    const tgt = fi * spc;
+    const f = (tgt - floorY[fi]) * 48;
+    floorV[fi] = (floorV[fi] + f * dt) * Math.exp(-11 * dt);
+    floorY[fi] += floorV[fi] * dt;
+    if (Math.abs(floors[fi].position.y - floorY[fi]) > 0.001) {
+      floors[fi].position.y = floorY[fi];
+      movedFloors = true;
+    }
+  }
+  if (movedFloors) {
+    scene.updateMatrixWorld(true);
+    IN.forEach(d => d.g.getWorldPosition(d.wpos));
+  }
+  if (alarmLight) {
+    alarmLight.intensity = L.rank >= 3 ? (1.2 + 0.75 * Math.sin(T * 5.5)) : 0;
+  }
   frame(dt); controls.update(); composer.render();
   if (pinTip && T > pinTip) { pinTip = 0; tipEl.style.opacity = 0; }
 }
@@ -1104,6 +1131,9 @@ export function init(el, a) {
   const hemi = new HemisphereLight(0xcfe4ff, 0x0b1424, 1.15); scene.add(hemi); scene.userData.hemi = hemi;
   const sun = new DirectionalLight(0xffffff, 1.25); sun.position.set(20, 40, 25); scene.add(sun);
   const rim = new DirectionalLight(0x4fa0ff, .9); rim.position.set(-30, 18, -30); scene.add(rim);
+  renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+  const bpGrid = new GridHelper(120, 60, 0x1e3a5f, 0x0d2038); bpGrid.position.set(4, -0.06, 0); scene.add(bpGrid);
+  alarmLight = new PointLight(0xff3b30, 0, 48); alarmLight.position.set(0, 14, 0); scene.add(alarmLight);
   composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
   bloom = new UnrealBloomPass(new Vector2(512, 512), .48, .4, .9); composer.addPass(bloom); composer.addPass(new OutputPass());
   controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = .09; controls.maxPolarAngle = Math.PI * .495; controls.minDistance = 5; controls.maxDistance = 160; controls.autoRotateSpeed = .8;
@@ -1164,3 +1194,5 @@ export function focusValve() {
   const t1 = new Vector3(SX + .4, 1.9, SZ + .6), off = new Vector3(.55, .32, .8).normalize().multiplyScalar(camera.aspect < .9 ? 15 : 10.5);
   tween = {u: 0, t0: controls.target.clone(), t1, p0: camera.position.clone(), p1: t1.clone().add(off)};
 }
+
+export function setExplode(b) { exploded = !!b; }

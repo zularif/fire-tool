@@ -114,7 +114,18 @@ h1{font-weight:800}
 .emb .brand{display:none}.emb .top{justify-content:flex-end}
 .ov text{font-stretch:76%}
 .card h3,.sec>h2{font-weight:700}
+
+/* Cohesive Motion & Control-Room Polish */
+button, .btn {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease !important;
+}
+button:hover:not(:disabled), .btn:hover:not(:disabled) { transform: translateY(-1px); }
+button:active:not(:disabled), .btn:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
 </style>
+
 </head>
 <body>
 <div class="wrap">

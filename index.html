@@ -569,7 +569,135 @@ h1,h2,h3,.hdr b,.txt .t,.pill,.v3-pill,.tab,.sgs-h,.guide-card h2,.about-card h3
 .wg .hint{color:var(--mu);font-size:12px}.wg .hint.ok{color:#7fe3a4}
 .wg-toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#2a1d0a;border:1px solid #c98a1a;color:#ffd58a;padding:7px 12px;border-radius:8px;font-size:12.5px}
 @media(max-width:900px){.wg-main{flex-direction:column;height:auto}.wg-vp{height:520px}.wg-side{width:auto;border-left:0;border-top:1px solid var(--line)}}
+
+/* ===== MAX-POWER UI/UX + MOTION UPGRADE ===== */
+:root {
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+body {
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+/* Glassmorphic Topbar & Tactile Spring Buttons */
+.topbar {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px -18px rgba(0, 12, 30, 0.35);
+}
+.btn, .key, .tg, .v3-nav button {
+  transition: transform 0.22s var(--ease-snap), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease, filter 0.2s ease !important;
+}
+.btn:hover:not(:disabled), .v3-nav button:hover {
+  transform: translateY(-1.5px);
+}
+.btn:active:not(:disabled), .v3-nav button:active {
+  transform: translateY(1px) scale(0.97);
+}
+.seg {
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.seg .btn[aria-pressed="true"] {
+  box-shadow: 0 0 18px -4px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+
+/* Smooth Breathing Glows Replacing Harsh steps(1) Blinking */
+@keyframes fireBreathSmooth {
+  0%, 100% { background: #ffe4e2; box-shadow: 0 0 0 calc(2.5*var(--u)) #e53935 inset, 0 0 calc(16*var(--u)) rgba(229,57,53,0.28); }
+  50% { background: #ffd0cc; box-shadow: 0 0 0 calc(3.5*var(--u)) #ff2d20 inset, 0 0 calc(28*var(--u)) rgba(255,45,32,0.52); }
+}
+@keyframes goBreathSmooth {
+  0%, 100% { background: #d6f5df; box-shadow: 0 0 0 calc(2.5*var(--u)) #1e8e4a inset, 0 0 calc(14*var(--u)) rgba(30,142,74,0.25); }
+  50% { background: #bdf0cc; box-shadow: 0 0 0 calc(3.5*var(--u)) #16a34a inset, 0 0 calc(24*var(--u)) rgba(22,163,74,0.45); }
+}
+@keyframes ambBreathSmooth {
+  0%, 100% { background: #ffefc9; box-shadow: 0 0 0 calc(2.5*var(--u)) #d97706 inset, 0 0 calc(14*var(--u)) rgba(217,119,6,0.25); }
+  50% { background: #ffe1a3; box-shadow: 0 0 0 calc(3.5*var(--u)) #f59e0b inset, 0 0 calc(24*var(--u)) rgba(245,158,11,0.45); }
+}
+@keyframes scrFireSmooth {
+  0%, 100% { box-shadow: 0 0 0 calc(4*var(--u)) #ef4444 inset, 0 0 calc(18*var(--u)) rgba(239,68,68,0.45); }
+  50% { box-shadow: 0 0 0 calc(4*var(--u)) #ff3b30 inset, 0 0 calc(34*var(--u)) rgba(255,59,48,0.8); }
+}
+.card.in.fire, .card.in.pre { animation: fireBreathSmooth 1.4s ease-in-out infinite !important; }
+.card.in.sup { animation: ambBreathSmooth 1.7s ease-in-out infinite !important; }
+.card.out.fire { animation: goBreathSmooth 1.4s ease-in-out infinite !important; }
+.card.out.pre, .card.out.sup { animation: ambBreathSmooth 1.7s ease-in-out infinite !important; }
+.scr.s3 { animation: scrFireSmooth 1.5s ease-in-out infinite !important; }
+.w.live { stroke-width: 6.5; animation: flow 0.55s linear infinite; }
+
+/* Optional Dark Blueprint Mode for 2D Diagram */
+.canvas.d2-dark {
+  background: #071122 !important;
+  color: #e6f0fb !important;
+  color-scheme: dark;
+}
+.canvas.d2-dark .box { background: #0c1a30; border-color: rgba(125, 195, 255, 0.25); }
+.canvas.d2-dark .box.out { background: #0a1f1c; border-color: rgba(52, 211, 153, 0.28); }
+.canvas.d2-dark .card.in { background: #10233e; border-color: rgba(125, 195, 255, 0.22); }
+.canvas.d2-dark .card.out { background: #0d2722; border-color: rgba(52, 211, 153, 0.24); }
+.canvas.d2-dark .txt .t { color: #f1f5f9; }
+.canvas.d2-dark .txt .s { color: #94a3b8; }
+.canvas.d2-dark .tg { background: #162d4d; border-color: #2f5585; color: #e2ecf8; }
+.canvas.d2-dark .tg:hover { background: #1e3c66; }
+.canvas.d2-dark .ph img { mix-blend-mode: normal; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.45)); }
+.canvas.d2-dark .cap { background: #11223a; border-color: #24456e; color: #e6f0fb; }
+.canvas.d2-dark .sgs { background: #0d1c33; border-color: #24456e; }
+.canvas.d2-dark .sg { background: #132744; border-color: #2a4a75; }
+.canvas.d2-dark .sgn { color: #e6f0fb; }
+.canvas.d2-dark .pban { background: #0e1e36; border-color: #24456e; color: #e6f0fb; }
+.canvas.d2-dark .card.in.fire, .canvas.d2-dark .card.in.pre { background: #3b1318 !important; }
+.canvas.d2-dark .card.out.fire { background: #0f3626 !important; }
+
+/* 3D Stage Glassmorphism + Collapsible HUD + Floating Dock */
+.v3-side > *, .v3-pump, .v3-fire, .v3-ppl, .v3-sys, .v3-cap, .v3-menu {
+  background: rgba(7, 15, 30, 0.78) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  border: 1px solid rgba(125, 200, 255, 0.22) !important;
+  transition: transform 0.42s var(--ease-spring), opacity 0.3s ease !important;
+}
+.v3-stage.hud-collapsed .v3-side {
+  transform: translateX(calc(100% + 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+.v3-stage.hud-collapsed .v3-pump,
+.v3-stage.hud-collapsed .v3-huds {
+  transform: translateX(calc(-100% - 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+.v3-nav {
+  gap: 8px;
+  padding: 10px 12px;
+}
+.v3-nav button {
+  border-radius: 11px;
+}
+.v3-nav button[aria-pressed="true"] {
+  transform: translateY(-2px);
+}
+
+/* Smooth Modal & Log Entrance Choreography */
+@keyframes modalPop {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.guide-backdrop:not([hidden]) .guide-card,
+.about-backdrop:not([hidden]) .about-card {
+  animation: modalPop 0.38s var(--ease-spring) both;
+}
+@keyframes logSlide {
+  from { opacity: 0; transform: translateX(8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.log li { animation: logSlide 0.28s var(--ease-spring) both; }
 </style>
+
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -585,6 +713,7 @@ h1,h2,h3,.hdr b,.txt .t,.pill,.v3-pill,.tab,.sgs-h,.guide-card h2,.about-card h3
         <button class="btn" id="k-vfm" type="button" aria-pressed="false">FM200 system</button>
         <button class="btn" id="k-vap" type="button" aria-pressed="false">Active vs passive</button>
       </span>
+      <button class="btn" id="k-d2theme" type="button" aria-pressed="false" title="Toggle 2D Dark Blueprint / Light Poster">2D Dark Mode</button>
       <button class="btn" id="k-guide" type="button" aria-haspopup="dialog" aria-controls="guide-dialog">Quick guide</button>
       <button class="btn" id="k-about" type="button" aria-haspopup="dialog" aria-controls="about-dialog">Project Info</button>
       <button class="btn pri" id="k-edit">Edit devices &amp; logic</button>
@@ -644,6 +773,8 @@ h1,h2,h3,.hdr b,.txt .t,.pill,.v3-pill,.tab,.sgs-h,.guide-card h2,.about-card h3
         <button class="btn" type="button" data-fl="2" aria-pressed="false">L2</button>
       </span>
       <button class="btn" id="v3-walls" type="button" aria-pressed="true">Walls</button>
+      <button class="btn" id="v3-explode" type="button" aria-pressed="false" title="Separate building floors vertically">Explode floors</button>
+      <button class="btn" id="v3-hudtog" type="button" aria-pressed="false" title="Collapse floating 3D HUD panels">Hide HUD</button>
       <button class="btn" id="v3-rot" type="button" aria-pressed="false">Auto-rotate</button>
       <button class="btn" id="v3-focus" type="button">Focus alarm</button>
       <span class="v3-menuwrap"><button class="btn" id="v3-views" type="button" aria-haspopup="true" aria-expanded="false">Views ▾</button>
@@ -2008,7 +2139,38 @@ $('#v3-nav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');
 
 renderLog();build();load();
 if(location.hash==='#3d')setMode('3d');else if(location.hash==='#pump')setMode('pump');else if(location.hash==='#fm200')setMode('fm');else if(location.hash==='#active-passive')setMode('ap');
+
+/* ===== MAX-POWER UI/UX CONTROLS (2D Dark Blueprint, 3D Explode Floors, Collapsible HUD) ===== */
+(function(){
+  const d2Btn = document.getElementById('k-d2theme');
+  const cvEl = document.getElementById('cv');
+  if (d2Btn && cvEl) {
+    d2Btn.addEventListener('click', () => {
+      const dark2d = cvEl.classList.toggle('d2-dark');
+      d2Btn.setAttribute('aria-pressed', String(dark2d));
+      d2Btn.textContent = dark2d ? '2D Light Poster' : '2D Dark Mode';
+    });
+  }
+  const exBtn = document.getElementById('v3-explode');
+  if (exBtn) {
+    exBtn.addEventListener('click', () => {
+      const on = exBtn.getAttribute('aria-pressed') !== 'true';
+      exBtn.setAttribute('aria-pressed', String(on));
+      if (typeof F3 !== 'undefined' && F3 && F3.setExplode) F3.setExplode(on);
+    });
+  }
+  const hudBtn = document.getElementById('v3-hudtog');
+  const stg = document.getElementById('v3-stage');
+  if (hudBtn && stg) {
+    hudBtn.addEventListener('click', () => {
+      const hid = stg.classList.toggle('hud-collapsed');
+      hudBtn.setAttribute('aria-pressed', String(hid));
+      hudBtn.textContent = hid ? 'Show HUD' : 'Hide HUD';
+    });
+  }
+})();
 </script>
+
 
 </body>
 </html>
