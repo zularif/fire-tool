@@ -1221,6 +1221,288 @@ html, body {
   from { opacity: 0; transform: translateX(8px); }
   to { opacity: 1; transform: translateX(0); }
 }
+
+/* ===== UPGRADED DARK GLASSMORPHIC EDITOR & CAUSE-EFFECT MATRIX ===== */
+.ed {
+  margin-top: 16px !important;
+  background: rgba(8, 16, 30, 0.88) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.28) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(186, 230, 253, 0.08) !important;
+  color: #e2ecf8 !important;
+}
+.ed-head {
+  background: rgba(12, 24, 44, 0.85) !important;
+  border-bottom: 1px solid rgba(125, 195, 255, 0.16) !important;
+  padding: 14px 18px !important;
+}
+.ed-head h2 {
+  color: #f8fafc !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em !important;
+}
+.ed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ed .btn {
+  background: rgba(30, 41, 59, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: #e2e8f0;
+  border-radius: 10px;
+  font-weight: 600;
+  padding: 7px 13px;
+}
+.ed .btn:hover:not(:disabled) {
+  background: rgba(51, 65, 85, 0.92);
+  border-color: rgba(148, 163, 184, 0.5);
+  color: #fff;
+}
+.ed .btn.pri {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  border-color: rgba(125, 211, 252, 0.55);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.32);
+}
+.ed .btn.dan {
+  background: rgba(127, 29, 29, 0.45);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+.ed .btn.dan:hover:not(:disabled) {
+  background: rgba(185, 28, 28, 0.72);
+  color: #fff;
+}
+.ed-msg {
+  background: rgba(6, 78, 59, 0.36) !important;
+  border-bottom: 1px solid rgba(52, 211, 153, 0.25) !important;
+  color: #a7f3d0 !important;
+  padding: 9px 18px !important;
+  font-size: 12.5px !important;
+}
+.ed .tabs {
+  background: rgba(10, 20, 38, 0.7) !important;
+  border-bottom: 1px solid rgba(125, 195, 255, 0.16) !important;
+  padding: 10px 18px !important;
+  gap: 6px !important;
+}
+.ed .tab {
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #94a3b8 !important;
+  padding: 7px 14px !important;
+  font-weight: 700 !important;
+  font-size: 13px !important;
+}
+.ed .tab:hover { color: #e2e8f0 !important; background: rgba(56, 189, 248, 0.1) !important; }
+.ed .tab[aria-selected="true"] {
+  background: rgba(14, 165, 233, 0.22) !important;
+  border-color: rgba(56, 189, 248, 0.48) !important;
+  color: #fff !important;
+  box-shadow: 0 0 14px -4px rgba(56, 189, 248, 0.5) !important;
+}
+.ed-body { padding: 16px 18px !important; }
+.ed .hint { color: #94a3b8 !important; font-size: 12.5px !important; }
+
+/* View Switcher & Paint Toolbar */
+.vsw {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin-bottom: 12px !important;
+}
+.vsw-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(125, 195, 255, 0.2);
+}
+.vsw-seg .btn {
+  border-radius: 9px !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  color: #94a3b8 !important;
+  padding: 6px 12px !important;
+  font-size: 12.5px !important;
+}
+.vsw-seg .btn.pri {
+  background: linear-gradient(135deg, #0284c7, #2563eb) !important;
+  color: #fff !important;
+  box-shadow: 0 2px 10px rgba(14, 165, 233, 0.35) !important;
+}
+
+.legend {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 10px 12px !important;
+  margin-bottom: 12px !important;
+  border-radius: 12px !important;
+  background: rgba(15, 23, 42, 0.72) !important;
+  border: 1px solid rgba(125, 195, 255, 0.16) !important;
+}
+.paint-lbl {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7dd3fc;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-right: 2px;
+}
+.paint-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(30, 41, 59, 0.7);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.paint-btn:hover { background: rgba(51, 65, 85, 0.9); color: #fff; }
+.paint-btn[aria-pressed="true"] {
+  background: rgba(14, 165, 233, 0.22);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #fff;
+  box-shadow: 0 0 12px -3px rgba(56, 189, 248, 0.55);
+}
+
+/* Clear Self-Explanatory Matrix Badges (ON / SUP / 30s) */
+.mx-wrap {
+  border: 1px solid rgba(125, 195, 255, 0.2) !important;
+  border-radius: 14px !important;
+  background: rgba(6, 13, 26, 0.9) !important;
+}
+.mx th, .mx td {
+  border-color: rgba(125, 195, 255, 0.14) !important;
+  background: rgba(10, 19, 36, 0.92) !important;
+  color: #e2e8f0 !important;
+}
+.mx thead th {
+  background: rgba(15, 29, 52, 0.98) !important;
+  color: #f1f5f9 !important;
+}
+.mx th.diag {
+  background: linear-gradient(to top right, rgba(15, 29, 52, 0.98) calc(50% - 1px), rgba(239, 68, 68, 0.65) 50%, rgba(15, 29, 52, 0.98) calc(50% + 1px)) !important;
+}
+.mx tr.zr td {
+  background: rgba(20, 38, 66, 0.85) !important;
+  color: #7dd3fc !important;
+  font-size: 12px !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+}
+.mx td.cause { padding: 8px 12px !important; }
+.mx td.cause .ct { color: #f8fafc !important; font-weight: 600 !important; }
+.mx td.cause .rnm { color: #94a3b8 !important; margin-top: 2px; }
+.mx td.cause:hover { background: rgba(30, 58, 102, 0.35) !important; }
+
+.mx td.c {
+  min-width: 44px !important;
+  height: 40px !important;
+  padding: 4px !important;
+  transition: background 0.15s ease !important;
+}
+.mx td.c:hover { background: rgba(56, 189, 248, 0.16) !important; }
+.mx td.c:empty::after {
+  content: "+";
+  color: rgba(148, 163, 184, 0.22);
+  font-size: 14px;
+  font-weight: 700;
+}
+.mx td.c:hover:empty::after { color: rgba(56, 189, 248, 0.75); }
+
+.mx-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+.mx-badge.on {
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(52, 211, 153, 0.6);
+  color: #6ee7b7;
+}
+.mx-badge.sg {
+  background: rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  color: #e2e8f0;
+}
+.mx-badge.dl {
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(251, 191, 36, 0.6);
+  color: #fde68a;
+}
+.mx-badge.dl input {
+  width: 34px !important;
+  padding: 1px 2px !important;
+  background: rgba(15, 23, 42, 0.8) !important;
+  border: 1px solid rgba(251, 191, 36, 0.4) !important;
+  color: #fde68a !important;
+  border-radius: 4px !important;
+  font-size: 10.5px !important;
+  text-align: center;
+}
+.mx .tsel {
+  border-radius: 8px !important;
+  padding: 5px 8px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  background: rgba(15, 23, 42, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.3) !important;
+  color: #f1f5f9 !important;
+}
+.mx .tsel.t-fire { border-color: rgba(239, 68, 68, 0.55) !important; color: #fca5a5 !important; }
+.mx .tsel.t-pre { border-color: rgba(249, 115, 22, 0.55) !important; color: #fdba74 !important; }
+.mx .tsel.t-sup { border-color: rgba(245, 158, 11, 0.55) !important; color: #fde68a !important; }
+.mx-test-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 5px 10px !important;
+  border-radius: 8px !important;
+  background: rgba(14, 165, 233, 0.16) !important;
+  border: 1px solid rgba(56, 189, 248, 0.45) !important;
+  color: #7dd3fc !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+.mx-test-btn:hover {
+  background: rgba(14, 165, 233, 0.32) !important;
+  color: #fff !important;
+}
+.ed .item {
+  background: rgba(13, 24, 42, 0.78) !important;
+  border: 1px solid rgba(125, 195, 255, 0.18) !important;
+  border-radius: 14px !important;
+}
+.ed input[type="text"], .ed input[type="number"], .ed select, .ed textarea {
+  background: rgba(6, 13, 26, 0.85) !important;
+  border: 1px solid rgba(125, 195, 255, 0.24) !important;
+  color: #f1f5f9 !important;
+  border-radius: 8px !important;
+}
 </style>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
@@ -1922,7 +2204,8 @@ function renderEditor(){
 }
 let logicView='wire';
 const LET=i=>String.fromCharCode(65+i);
-function viewSwitch(){return `<div class="vsw" role="group" aria-label="Logic view"><button class="btn ${logicView==='wire'?'pri':''}" data-act="view" data-v="wire">Wire diagram + matrix</button><button class="btn ${logicView==='matrix'?'pri':''}" data-act="view" data-v="matrix">Matrix only</button><button class="btn ${logicView==='sent'?'pri':''}" data-act="view" data-v="sent">Sentences (When… Then…)</button><span class="hint">Both views edit the same rules — change one and the other follows.</span></div>`}
+let mxPaint='cycle';
+function viewSwitch(){return `<div class="vsw" role="group" aria-label="Logic view"><div class="vsw-seg"><button class="btn ${logicView==='wire'?'pri':''}" data-act="view" data-v="wire">Wire + Matrix</button><button class="btn ${logicView==='matrix'?'pri':''}" data-act="view" data-v="matrix">Matrix Table</button><button class="btn ${logicView==='sent'?'pri':''}" data-act="view" data-v="sent">Rule Builder (When / Then)</button></div><span class="hint">All views edit the same rules automatically.</span></div>`}
 function typeSel(r,i){return `<select class="tsel t-${r.type}" data-k="rules.${i}.type" aria-label="Rule type">${Object.entries(TYPE).map(([k,v])=>`<option value="${k}" ${r.type===k?'selected':''}>${v.label}</option>`).join('')}</select>`}
 function colOrder(C){const groups=[];C.outputs.forEach(o=>{const g=o.group||'Notification Devices';if(!groups.includes(g))groups.push(g)});
   const pri=['Control Unit Annunciation','Notification Devices'];groups.sort((a,b)=>{const ia=pri.indexOf(a),ib=pri.indexOf(b);return (ia<0?9:ia)-(ib<0?9:ib)});
@@ -1938,7 +2221,16 @@ function condEditor(r,i,C){
 let openCause=null;
 function matrixHTML(C,embed){
   const groups=colOrder(C),ncol=C.outputs.length;
-  let h=(embed?'<h3 class="mx-h">Matrix table</h3>':viewSwitch())+`<div class="legend"><span><span class="mk on">●</span> Activate (general evacuation / device ON)</span><span><span class="mk sg">◤</span> Supervisory signal</span><span><span class="mk dl">⏱</span> Activate after delay</span><span class="hint">Tap a cell to cycle ● → ◤ → ⏱ → blank. Tap a cause to edit it with &amp; / Or.</span></div>
+  const pBtn=(m,badge,lbl)=>`<button type="button" class="paint-btn" data-act="paint" data-m="${m}" aria-pressed="${mxPaint===m}">${badge}<span>${lbl}</span></button>`;
+  let h=(embed?'<h3 class="mx-h">Matrix table</h3>':viewSwitch())+`<div class="legend">
+    <span class="paint-lbl">Click mode:</span>
+    ${pBtn('cycle','','Auto Cycle')}
+    ${pBtn('on','<span class="mx-badge on">ON</span>','Activate')}
+    ${pBtn('sup','<span class="mx-badge sg">SUP</span>','Supervisory')}
+    ${pBtn('delay','<span class="mx-badge dl">30s</span>','Delay')}
+    ${pBtn('clear','','Clear')}
+    <span class="hint">${mxPaint==='cycle'?'Click any cell to cycle ON → SUP → Delay → Off.':'Click any cell to apply the selected action.'} Click a cause to edit &amp; / Or.</span>
+  </div>
   <div class="mx-wrap"><table class="mx"><thead><tr><th rowspan="2" class="stk diag"><span class="so">System Output</span><span class="si">System Input</span></th><th rowspan="2">Level</th>`;
   groups.forEach(x=>h+=`<th colspan="${x.cols.length}" class="gh">${esc(x.g)}</th>`);
   h+=`<th rowspan="2">Test</th></tr><tr>`;
@@ -1947,17 +2239,17 @@ function matrixHTML(C,embed){
   zoneOrder(C).forEach(z=>{
     h+=`<tr class="zr"><td class="stk zt" colspan="2">${esc(z)}</td><td colspan="${ncol+1}"></td></tr>`;
     C.rules.forEach((r,i)=>{if((r.zone||'General')!==z)return;
-      h+=`<tr class="r-${r.type}"><td class="stk cause" data-act="cause" data-i="${i}" title="Tap to edit this cause"><span class="ct">${esc(causeText(r))}</span><span class="rnm">${esc(r.name)}</span></td><td>${typeSel(r,i)}</td>`;
+      h+=`<tr class="r-${r.type}"><td class="stk cause" data-act="cause" data-i="${i}" title="Click to edit this cause"><span class="ct">${esc(causeText(r))}</span><span class="rnm">${esc(r.name)}</span></td><td>${typeSel(r,i)}</td>`;
       groups.forEach(x=>x.cols.forEach(o=>{const on=r.outputs.includes(o.key),d=+(r.delays||{})[o.key]||0,sg=(r.marks||{})[o.key]==='sup';
-        h+=`<td class="c${on?' set':''}" data-act="mx-out" data-i="${i}" data-o="${o.key}" title="${esc(o.name)}">${on?(d?`<span class="mk dl"><b title="Tap to clear">⏱</b><input type="number" min="1" max="600" data-k="rules.${i}.delays.${o.key}" value="${d}" aria-label="Delay seconds">s</span>`:sg?'<span class="mk sg">◤</span>':'<span class="mk on">●</span>'):''}</td>`}));
-      h+=`<td><button class="btn sm" data-act="test" data-i="${i}" aria-label="Test">▶</button></td></tr>`;
+        h+=`<td class="c${on?' set':''}" data-act="mx-out" data-i="${i}" data-o="${o.key}" title="${esc(o.name)} — Click to change">${on?(d?`<span class="mx-badge dl">⏱<input type="number" min="1" max="600" data-k="rules.${i}.delays.${o.key}" value="${d}" aria-label="Delay seconds">s</span>`:sg?'<span class="mx-badge sg">SUP</span>':'<span class="mx-badge on">ON</span>'):''}</td>`}));
+      h+=`<td><button class="btn sm mx-test-btn" data-act="test" data-i="${i}" aria-label="Test">▶ Test</button></td></tr>`;
       if(openCause===r.id)h+=`<tr class="ced"><td colspan="${ncol+3}"><div class="ced-in">
         <div class="row2"><label class="f">Rule name<input type="text" data-k="rules.${i}.name" value="${esc(r.name)}"></label><label class="f">Zone / section<input type="text" data-k="rules.${i}.zone" value="${esc(r.zone||'')}" list="zones"></label></div>
         ${condEditor(r,i,C)}<div class="item-tools"><button class="btn sm pri" data-act="cause" data-i="${i}">Done</button><span class="sp"></span><button class="btn sm dan" data-act="del" data-kind="rules" data-i="${i}">Delete rule</button></div></div></td></tr>`;
     });
   });
   h+=`</tbody></table></div><datalist id="zones">${zoneOrder(C).map(z=>`<option value="${esc(z)}">`).join('')}</datalist>
-  <div class="item-tools"><button class="btn pri" data-act="add" data-kind="rules">+ Add cause (row)</button><span class="hint">Screen text, voice message and row order are set in the Sentences view.</span></div>`;
+  <div class="item-tools"><button class="btn pri" data-act="add" data-kind="rules">+ Add cause (row)</button><span class="hint">Screen text, voice message and row order are set in Rule Builder.</span></div>`;
   return h;
 }
 function sentenceHTML(C){
@@ -1993,6 +2285,10 @@ function mxIn(r,pid){
 }
 function mxOut(r,o){
   r.delays=r.delays||{};r.marks=r.marks||{};
+  if(mxPaint==='on'){if(!r.outputs.includes(o))r.outputs.push(o);delete r.marks[o];delete r.delays[o];return}
+  if(mxPaint==='sup'){if(!r.outputs.includes(o))r.outputs.push(o);r.marks[o]='sup';delete r.delays[o];return}
+  if(mxPaint==='delay'){if(!r.outputs.includes(o))r.outputs.push(o);delete r.marks[o];r.delays[o]=+r.delays[o]||30;return}
+  if(mxPaint==='clear'){r.outputs=r.outputs.filter(x=>x!==o);delete r.delays[o];delete r.marks[o];return}
   const on=r.outputs.includes(o),sg=r.marks[o]==='sup',d=+r.delays[o]||0;
   if(!on){r.outputs.push(o);delete r.marks[o];delete r.delays[o]}
   else if(!sg&&!d){r.marks[o]='sup'}
@@ -2025,6 +2321,7 @@ $('#ed-body').addEventListener('click',e=>{
   const b=e.target.closest('button[data-act],td[data-act]');if(!b)return;
   const a=b.dataset.act,kind=b.dataset.kind,i=+b.dataset.i,j=+b.dataset.j,L=draft[kind];
   if(a==='view'){logicView=b.dataset.v;renderEditor();return}
+  if(a==='paint'){mxPaint=b.dataset.m;renderEditor();return}
   if(a==='cause'){const id=draft.rules[i].id;openCause=openCause===id?null:id;renderEditor();return}
   if(a==='mk'){e.preventDefault();const r=draft.rules[i];r.marks=r.marks||{};if(r.marks[b.dataset.o]==='sup')delete r.marks[b.dataset.o];else r.marks[b.dataset.o]='sup';changed(true);return}
   if(a==='mx-out'){mxOut(draft.rules[i],b.dataset.o);changed(true);return}
