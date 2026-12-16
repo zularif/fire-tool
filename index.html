@@ -1503,6 +1503,220 @@ html, body {
   color: #f1f5f9 !important;
   border-radius: 8px !important;
 }
+
+/* ===== FIRST-TIME DEVICE SETUP WIZARD MODAL ===== */
+.setup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(2, 6, 16, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.setup-backdrop[hidden] { display: none !important; }
+.setup-card {
+  width: min(960px, 100%);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(8, 16, 30, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 20px;
+  box-shadow: 0 28px 80px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(186, 230, 253, 0.1);
+  color: #e2ecf8;
+  overflow: hidden;
+  animation: modalPop 0.36s var(--ease-spring) both;
+}
+.setup-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 22px;
+  background: rgba(12, 24, 44, 0.9);
+  border-bottom: 1px solid rgba(125, 195, 255, 0.16);
+}
+.setup-kicker {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+  text-transform: uppercase;
+}
+.setup-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+}
+.setup-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #94a3b8;
+}
+.setup-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.setup-body {
+  padding: 18px 22px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) {
+  .setup-body { grid-template-columns: 1fr; }
+}
+.setup-col {
+  background: rgba(12, 23, 42, 0.72);
+  border: 1px solid rgba(125, 195, 255, 0.18);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.setup-col.out { border-color: rgba(52, 211, 153, 0.22); }
+.setup-col-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+.setup-col-hd b {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #7dd3fc;
+}
+.setup-col.out .setup-col-hd b { color: #6ee7b7; }
+.setup-cnt {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  color: #cbd5e1;
+}
+.setup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.setup-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(15, 28, 50, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.setup-item:hover {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(20, 38, 66, 0.9);
+}
+.setup-item.on {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(14, 116, 144, 0.22);
+}
+.setup-col.out .setup-item.on {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(6, 95, 70, 0.24);
+}
+.setup-item input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #38bdf8;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.setup-col.out .setup-item input[type="checkbox"] { accent-color: #10b981; }
+.setup-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  background: rgba(248, 250, 252, 0.96);
+  padding: 2px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.setup-meta { min-width: 0; flex: 1; }
+.setup-meta strong {
+  display: block;
+  font-size: 13px;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.setup-meta span {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.setup-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 22px;
+  background: rgba(12, 24, 44, 0.9);
+  border-top: 1px solid rgba(125, 195, 255, 0.16);
+}
+.setup-err {
+  font-size: 12.5px;
+  color: #fca5a5;
+  font-weight: 600;
+}
+.setup-foot-r {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.setup-btn {
+  padding: 8px 15px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  transition: all 0.18s ease;
+}
+.setup-btn:hover { background: rgba(51, 65, 85, 0.95); color: #fff; }
+.setup-btn.pri {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  border-color: rgba(125, 211, 252, 0.55);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(14, 165, 233, 0.35);
+}
+.setup-btn.dan {
+  background: rgba(127, 29, 29, 0.45);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+.setup-btn.dan:hover { background: rgba(185, 28, 28, 0.72); color: #fff; }
 </style>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
@@ -1534,6 +1748,7 @@ html, body {
 
     <div class="dt-pill">
       <button class="btn dt-amber" id="k-d2theme" type="button" aria-pressed="true" title="Switch between Dark Digital Twin and Light Poster">Light Poster</button>
+      <button class="btn" id="k-setup" type="button" title="Choose active Input & Output devices">Select Devices</button>
       <button class="btn" id="k-guide" type="button" aria-haspopup="dialog" aria-controls="guide-dialog">Quick guide</button>
       <button class="btn" id="k-about" type="button" aria-haspopup="dialog" aria-controls="about-dialog">Project Info</button>
       <button class="btn pri" id="k-edit">Edit devices &amp; logic</button>
@@ -1658,6 +1873,40 @@ html, body {
   </footer>
 </div>
 
+<div class="setup-backdrop" id="setup-dialog" hidden>
+  <section class="setup-card" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="setup-head">
+      <div>
+        <p class="setup-kicker">FIRST-TIME SYSTEM SETUP</p>
+        <h2 id="setup-title">Choose Input &amp; Output Devices</h2>
+        <p class="setup-sub">Pick the devices installed in your building. Your selection is saved in your browser cache and can be reset anytime.</p>
+      </div>
+      <div class="setup-quick">
+        <button type="button" class="setup-btn" id="setup-all">Select All</button>
+        <button type="button" class="setup-btn" id="setup-none">Clear All</button>
+      </div>
+    </div>
+    <div class="setup-body">
+      <div class="setup-col in">
+        <div class="setup-col-hd"><b>1 · Input Devices</b><span class="setup-cnt" id="setup-in-cnt">0</span></div>
+        <div class="setup-list" id="setup-in-list"></div>
+      </div>
+      <div class="setup-col out">
+        <div class="setup-col-hd"><b>2 · Output Actions</b><span class="setup-cnt" id="setup-out-cnt">0</span></div>
+        <div class="setup-list" id="setup-out-list"></div>
+      </div>
+    </div>
+    <div class="setup-foot">
+      <span class="setup-err" id="setup-err" hidden>Select at least 1 Input and 1 Output device.</span>
+      <div class="setup-foot-r">
+        <button type="button" class="setup-btn dan" id="setup-reset" title="Clear saved device selection and restore all default devices">Reset Cache</button>
+        <button type="button" class="setup-btn" id="setup-cancel" hidden>Cancel</button>
+        <button type="button" class="setup-btn pri" id="setup-save">Save &amp; Launch Simulator</button>
+      </div>
+    </div>
+  </section>
+</div>
+
 <div class="guide-backdrop" id="guide-dialog" hidden>
   <section class="guide-card" role="dialog" aria-modal="true" aria-labelledby="guide-title" aria-describedby="guide-description">
     <p class="guide-kicker">QUICK START · 1 MINUTE</p>
@@ -1751,7 +2000,38 @@ const uid=p=>p+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 let saved=null, draft=null, rev=0, ASSETS={...DEF_ASSETS}, pending={}, source='default';
-const cfg=()=>draft||(saved||(saved=normalise(clone(DEFAULT_CONFIG))));
+const SETUP_KEY='facp-device-setup';
+let userPick=null, _fltSrc=null, _fltPick=null, _fltRes=null;
+try{const raw=localStorage.getItem(SETUP_KEY);if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.ins)&&Array.isArray(p.outs))userPick=p}}catch(_){}
+function filterByPick(base,pick){
+  if(!pick||ADMIN||PREVIEW)return base;
+  const c=clone(base);
+  const keepIn=new Set(pick.ins), keepOut=new Set(pick.outs);
+  const hidIn=new Set();
+  c.inputs=c.inputs.filter(g=>{if(keepIn.has(g.key))return true;g.points.forEach(p=>hidIn.add(p.id));return false});
+  const cnt={};c.inputs.forEach(g=>cnt[g.key]=g.points.length);
+  c.outputs=c.outputs.filter(o=>keepOut.has(o.key));
+  c.rules=(c.rules||[]).filter(r=>{
+    r.when=(r.when||[]).map(w=>{
+      const wg=(w.groups||[]).filter(k=>keepIn.has(k));
+      const wp=(w.points||[]).filter(p=>!hidIn.has(p));
+      return {groups:wg,points:wp,min:w.min,hold:w.hold};
+    }).filter(w=>w.groups.length||w.points.length);
+    r.when.forEach(w=>{const n=w.groups.reduce((a,k)=>a+(cnt[k]||0),0)+w.points.length;if(w.min&&w.min>n)w.min=Math.max(1,n)});
+    if(!r.when.length)return false;
+    r.outputs=(r.outputs||[]).filter(k=>keepOut.has(k));
+    return r.outputs.length>0;
+  });
+  return c;
+}
+const cfg=()=>{
+  if(draft)return draft;
+  const base=saved||(saved=normalise(clone(DEFAULT_CONFIG)));
+  if(!userPick||ADMIN||PREVIEW)return base;
+  if(_fltSrc===base&&_fltPick===userPick&&_fltRes)return _fltRes;
+  _fltSrc=base;_fltPick=userPick;_fltRes=filterByPick(base,userPick);
+  return _fltRes;
+};
 const asset=id=>pending[id]||ASSETS[id]||'';
 const S={on:new Set(),sil:false,ack:false,matched:new Set(),top:0,log:[],since:{},cd:new Set(),dOn:new Set(),hold:{}};
 
@@ -2118,7 +2398,8 @@ async function load(){
     if(ADMIN||PREVIEW){adminBanner('err','Could not reach the admin service. Sign in on the admin page first, then come back.')}
     else try{const l=JSON.parse(localStorage.getItem('fa-config')||'null');if(l&&l.config){saved=normalise(l.config);Object.assign(ASSETS,l.assets||{});source='local'}}catch(_){}
   }
-  setInfo();build();
+  setInfo();build();updateSetupBtn();
+  if(!ADMIN&&!PREVIEW&&!userPick)openSetup(true);
 }
 function usedAssets(c){return [...c.inputs.map(g=>g.img),...c.outputs.map(o=>o.img),...c.voices.map(v=>v.asset)].filter(a=>a&&a.startsWith('up:'))}
 async function save(){
@@ -2713,7 +2994,7 @@ guideClose.addEventListener('click',closeGuide);
 guideStart.addEventListener('click',closeGuide);
 guideDialog.addEventListener('click',e=>{if(e.target===guideDialog)closeGuide()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!guideDialog.hidden)closeGuide()});
-try{if(localStorage.getItem('facp-guide-seen')!=='1')openGuide()}catch(_){openGuide()}
+try{if(userPick&&localStorage.getItem('facp-guide-seen')!=='1')openGuide()}catch(_){}
 
 // About / developer profile panel
 const aboutDialog=document.getElementById('about-dialog');
@@ -3041,6 +3322,87 @@ if(location.hash==='#3d')setMode('3d');else if(location.hash==='#pump')setMode('
     });
   }
 })();
+
+/* ===== FIRST-TIME DEVICE SETUP WIZARD ===== */
+const setupDialog=document.getElementById('setup-dialog');
+const setupInList=document.getElementById('setup-in-list');
+const setupOutList=document.getElementById('setup-out-list');
+const setupErr=document.getElementById('setup-err');
+const setupCancel=document.getElementById('setup-cancel');
+const setupBtnTop=document.getElementById('k-setup');
+
+function updateSetupBtn(){
+  if(!setupBtnTop)return;
+  const base=saved||(saved=normalise(clone(DEFAULT_CONFIG)));
+  if(userPick){
+    setupBtnTop.textContent=`Devices (${userPick.ins.length}/${base.inputs.length})`;
+  }else{
+    setupBtnTop.textContent='Select Devices';
+  }
+}
+function updateSetupCounts(){
+  const ins=setupInList.querySelectorAll('input:checked').length;
+  const outs=setupOutList.querySelectorAll('input:checked').length;
+  const totIn=setupInList.querySelectorAll('input').length;
+  const totOut=setupOutList.querySelectorAll('input').length;
+  document.getElementById('setup-in-cnt').textContent=`${ins} / ${totIn}`;
+  document.getElementById('setup-out-cnt').textContent=`${outs} / ${totOut}`;
+  setupErr.hidden=(ins>0&&outs>0);
+}
+function openSetup(isFirst){
+  const base=saved||(saved=normalise(clone(DEFAULT_CONFIG)));
+  const curIn=new Set(userPick?userPick.ins:base.inputs.map(g=>g.key));
+  const curOut=new Set(userPick?userPick.outs:base.outputs.map(o=>o.key));
+  setupInList.innerHTML=base.inputs.map(g=>{
+    const im=asset(g.img);const chk=curIn.has(g.key);
+    return `<label class="setup-item${chk?' on':''}"><input type="checkbox" data-sk="in" value="${esc(g.key)}" ${chk?'checked':''}>${im?`<img class="setup-thumb" src="${im}" alt="">`:''}<div class="setup-meta"><strong>${esc(g.name)}</strong><span>${esc(g.sub||'')}</span></div></label>`;
+  }).join('');
+  setupOutList.innerHTML=base.outputs.map(o=>{
+    const im=asset(o.img);const chk=curOut.has(o.key);
+    return `<label class="setup-item${chk?' on':''}"><input type="checkbox" data-sk="out" value="${esc(o.key)}" ${chk?'checked':''}>${im?`<img class="setup-thumb" src="${im}" alt="">`:''}<div class="setup-meta"><strong>${esc(o.name)}</strong><span>${esc(o.sub||o.group||'')}</span></div></label>`;
+  }).join('');
+  setupCancel.hidden=!!isFirst;
+  setupErr.hidden=true;
+  updateSetupCounts();
+  setupDialog.hidden=false;
+}
+setupDialog.addEventListener('change',e=>{
+  const cb=e.target.closest('input[type="checkbox"]');if(!cb)return;
+  cb.closest('.setup-item')?.classList.toggle('on',cb.checked);
+  updateSetupCounts();
+});
+document.getElementById('setup-all').addEventListener('click',()=>{
+  setupDialog.querySelectorAll('input[type="checkbox"]').forEach(cb=>{cb.checked=true;cb.closest('.setup-item')?.classList.add('on')});
+  updateSetupCounts();
+});
+document.getElementById('setup-none').addEventListener('click',()=>{
+  setupDialog.querySelectorAll('input[type="checkbox"]').forEach(cb=>{cb.checked=false;cb.closest('.setup-item')?.classList.remove('on')});
+  updateSetupCounts();
+});
+document.getElementById('setup-save').addEventListener('click',()=>{
+  const ins=[...setupInList.querySelectorAll('input:checked')].map(x=>x.value);
+  const outs=[...setupOutList.querySelectorAll('input:checked')].map(x=>x.value);
+  if(!ins.length||!outs.length){setupErr.hidden=false;return}
+  userPick={ins,outs};_fltRes=null;
+  try{localStorage.setItem(SETUP_KEY,JSON.stringify(userPick))}catch(_){}
+  setupDialog.hidden=true;
+  S.on.clear();S.sil=false;S.ack=false;S.since={};S.hold={};S.matched=new Set();
+  updateSetupBtn();build();
+  log('ok',`SYSTEM SETUP SAVED · ${ins.length} input(s) · ${outs.length} output(s)`);
+});
+document.getElementById('setup-reset').addEventListener('click',()=>{
+  userPick=null;_fltRes=null;
+  try{localStorage.removeItem(SETUP_KEY);localStorage.removeItem('fa-config')}catch(_){}
+  S.on.clear();S.sil=false;S.ack=false;S.since={};S.hold={};S.matched=new Set();
+  updateSetupBtn();build();
+  openSetup(false);
+  log('ok','SETUP CACHE CLEARED · all default devices restored');
+});
+setupCancel.addEventListener('click',()=>{setupDialog.hidden=true});
+setupBtnTop?.addEventListener('click',()=>openSetup(false));
+setupDialog.addEventListener('click',e=>{if(e.target===setupDialog&&!setupCancel.hidden)setupDialog.hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!setupDialog.hidden&&!setupCancel.hidden)setupDialog.hidden=true});
+
 </script>
 
 
