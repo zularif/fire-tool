@@ -643,7 +643,25 @@ body {
 .canvas.d2-dark .txt .s { color: #94a3b8; }
 .canvas.d2-dark .tg { background: #162d4d; border-color: #2f5585; color: #e2ecf8; }
 .canvas.d2-dark .tg:hover { background: #1e3c66; }
-.canvas.d2-dark .ph img { mix-blend-mode: normal; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.45)); }
+body { background: #050b16 !important; color: #e6f0fb; }
+.canvas.d2-dark {
+  background: radial-gradient(circle at 50% 0%, #0d1f3c 0%, #060d1b 70%) !important;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.22);
+}
+.canvas.d2-dark .ph img {
+  mix-blend-mode: normal;
+  background: rgba(241, 245, 249, 0.94);
+  padding: calc(6*var(--u));
+  border-radius: calc(10*var(--u));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(148, 163, 184, 0.25);
+}
+.canvas.d2-dark .w.r { stroke: rgba(239, 68, 68, 0.55); }
+.canvas.d2-dark .w.b { stroke: rgba(56, 189, 248, 0.55); }
+.canvas.d2-dark .hdr.in { background: linear-gradient(135deg, #0c4a8f, #1d4ed8); }
+.canvas.d2-dark .hdr.proc { background: linear-gradient(135deg, #b91c1c, #dc2626); }
+.canvas.d2-dark .hdr.out { background: linear-gradient(135deg, #0f766e, #15803d); }
+.canvas.d2-dark .dot { background: #0b1830; border-color: #ef4444; }
+.canvas.d2-dark .tg[aria-pressed="true"] { background: #ef4444; border-color: #fca5a5; color: #fff; box-shadow: 0 0 12px rgba(239,68,68,0.7); }
 .canvas.d2-dark .cap { background: #11223a; border-color: #24456e; color: #e6f0fb; }
 .canvas.d2-dark .sgs { background: #0d1c33; border-color: #24456e; }
 .canvas.d2-dark .sg { background: #132744; border-color: #2a4a75; }
@@ -713,13 +731,13 @@ body {
         <button class="btn" id="k-vfm" type="button" aria-pressed="false">FM200 system</button>
         <button class="btn" id="k-vap" type="button" aria-pressed="false">Active vs passive</button>
       </span>
-      <button class="btn" id="k-d2theme" type="button" aria-pressed="false" title="Toggle 2D Dark Blueprint / Light Poster">2D Dark Mode</button>
+      <button class="btn" id="k-d2theme" type="button" aria-pressed="true" title="Toggle 2D Dark Blueprint / Light Poster">2D Light Poster</button>
       <button class="btn" id="k-guide" type="button" aria-haspopup="dialog" aria-controls="guide-dialog">Quick guide</button>
       <button class="btn" id="k-about" type="button" aria-haspopup="dialog" aria-controls="about-dialog">Project Info</button>
       <button class="btn pri" id="k-edit">Edit devices &amp; logic</button>
     </div>
   </div>
-  <div class="scroller"><div class="canvas" id="cv"></div></div>
+  <div class="scroller"><div class="canvas d2-dark" id="cv"></div></div>
 
   <section class="v3d" id="v3d" hidden aria-label="3D building view">
     <div class="v3-top"><span class="v3-pill s0" id="v3-pill">Normal</span><span class="v3-txt" id="v3-txt">System normal. No devices in alarm.</span></div>
@@ -1902,7 +1920,7 @@ function f3Sync(c){
 }
 function f3Init(){
   if(F3)return Promise.resolve(F3);
-  if(!f3Pending)f3Pending=Promise.all([document.fonts.load('700 38px "Atkinson Hyperlegible"'),import('./fire3d.src.js?v=14').catch(e=>{console.warn('3D: using bundled fire3d.js',e);return import('./fire3d.js?v=13')})]).then(([,m])=>{
+  if(!f3Pending)f3Pending=Promise.all([document.fonts.load('700 38px "Atkinson Hyperlegible"'),import('./fire3d.src.js?v=15').catch(e=>{console.warn('3D: using bundled fire3d.js',e);return import('./fire3d.js?v=13')})]).then(([,m])=>{
     m.init($('#v3-stage'),{toggle:id=>toggle(id),describe:f3Describe});F3=m;m.onPeople((ty,t)=>{pplLast=t;log(ty==='danger'?'fire':ty==='start'?'pre':'ok','PEOPLE · '+t)});m.onFire((k,t)=>{fireLast=t;log(/out|Too big/.test(t)&&!/Too big/.test(t)?'ok':'fire','FIRE · '+t)});const l=$('#v3-load');if(l)l.remove();return m;
   }).catch(e=>{f3Pending=null;const l=$('#v3-load');if(l)l.textContent='3D view could not load ('+((e&&e.message)||e)+'). Check that fire3d.js is uploaded next to index.html and that this browser supports WebGL.';return null});
   return f3Pending;
